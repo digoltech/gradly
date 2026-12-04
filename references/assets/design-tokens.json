@@ -1,0 +1,180 @@
+{
+  "name": "Gradly",
+  "version": "1.0",
+  "brand": {
+    "blue": "#2D5DDC",
+    "orange": "#FF5734",
+    "lime": "#C4F03B",
+    "carbon": "#151313",
+    "grey": "#E3E6E9",
+    "off-white": "#F7F8FA",
+    "white": "#FFFFFF"
+  },
+  "light": {
+    "background": "#F7F8FA",
+    "foreground": "#151313",
+    "card": "#FFFFFF",
+    "card-foreground": "#151313",
+    "popover": "#FFFFFF",
+    "popover-foreground": "#151313",
+    "primary": "#2D5DDC",
+    "primary-foreground": "#FFFFFF",
+    "secondary": "#E3E6E9",
+    "secondary-foreground": "#151313",
+    "muted": "#EEF0F3",
+    "muted-foreground": "#526071",
+    "accent": "#C4F03B",
+    "accent-foreground": "#151313",
+    "destructive": "#B91C1C",
+    "destructive-foreground": "#FFFFFF",
+    "border": "#D3D8DF",
+    "input": "#8793A3",
+    "ring": "#2D5DDC",
+    "sidebar": "#FFFFFF",
+    "sidebar-foreground": "#151313",
+    "sidebar-primary": "#2D5DDC",
+    "sidebar-primary-foreground": "#FFFFFF",
+    "sidebar-accent": "#E3E6E9",
+    "sidebar-accent-foreground": "#151313",
+    "sidebar-border": "#D3D8DF",
+    "sidebar-ring": "#2D5DDC",
+    "chart-1": "#2D5DDC",
+    "chart-2": "#B74328",
+    "chart-3": "#15803D",
+    "chart-4": "#6D28D9",
+    "chart-5": "#64748B",
+    "success": "#15803D",
+    "success-surface": "#DCFCE7",
+    "warning": "#92400E",
+    "warning-surface": "#FEF3C7",
+    "error": "#B91C1C",
+    "error-surface": "#FEE2E2",
+    "information": "#1D4ED8",
+    "information-surface": "#DBEAFE",
+    "inactive": "#475569",
+    "inactive-surface": "#F1F5F9",
+    "revision": "#6D28D9",
+    "revision-surface": "#EDE9FE"
+  },
+  "dark": {
+    "background": "#121417",
+    "foreground": "#F4F5F7",
+    "card": "#1D2025",
+    "card-foreground": "#F4F5F7",
+    "popover": "#1D2025",
+    "popover-foreground": "#F4F5F7",
+    "primary": "#9CB5FF",
+    "primary-foreground": "#101B3A",
+    "secondary": "#292D35",
+    "secondary-foreground": "#F4F5F7",
+    "muted": "#292D35",
+    "muted-foreground": "#B5BDC9",
+    "accent": "#C4F03B",
+    "accent-foreground": "#151313",
+    "destructive": "#FCA5A5",
+    "destructive-foreground": "#450A0A",
+    "border": "#3A414C",
+    "input": "#798595",
+    "ring": "#9CB5FF",
+    "sidebar": "#1D2025",
+    "sidebar-foreground": "#F4F5F7",
+    "sidebar-primary": "#9CB5FF",
+    "sidebar-primary-foreground": "#101B3A",
+    "sidebar-accent": "#292D35",
+    "sidebar-accent-foreground": "#F4F5F7",
+    "sidebar-border": "#3A414C",
+    "sidebar-ring": "#9CB5FF",
+    "chart-1": "#9CB5FF",
+    "chart-2": "#FF9279",
+    "chart-3": "#86EFAC",
+    "chart-4": "#C4B5FD",
+    "chart-5": "#B5BDC9",
+    "success": "#86EFAC",
+    "success-surface": "#143D28",
+    "warning": "#FCD34D",
+    "warning-surface": "#442B14",
+    "error": "#FCA5A5",
+    "error-surface": "#481F24",
+    "information": "#BFDBFE",
+    "information-surface": "#203460",
+    "inactive": "#CBD5E1",
+    "inactive-surface": "#303846",
+    "revision": "#DDD6FE",
+    "revision-surface": "#38265B"
+  },
+  "typography": {
+    "ui": "Satoshi, Inter, system-ui, sans-serif",
+    "code": "JetBrains Mono, ui-monospace, monospace",
+    "weights": [
+      400,
+      500,
+      700
+    ],
+    "scale": {
+      "hero": [
+        48,
+        56,
+        700
+      ],
+      "page": [
+        32,
+        40,
+        700
+      ],
+      "section": [
+        24,
+        32,
+        700
+      ],
+      "card": [
+        20,
+        28,
+        500
+      ],
+      "body": [
+        16,
+        24,
+        400
+      ],
+      "compact": [
+        14,
+        20,
+        400
+      ],
+      "caption": [
+        12,
+        16,
+        500
+      ]
+    }
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radius": {
+    "control": 12,
+    "card": 24,
+    "pill": 999
+  },
+  "breakpoints": {
+    "sm": 640,
+    "md": 768,
+    "lg": 1024,
+    "xl": 1280,
+    "2xl": 1536
+  },
+  "motion": {
+    "fast": 150,
+    "normal": 220,
+    "slow": 300
+  }
+}

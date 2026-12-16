@@ -1,0 +1,20 @@
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/classes";
+
+export const inputClass = "min-h-11 min-w-0 max-w-full w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+
+export function Field({ label, hint, error, id, className, ...props }: ComponentProps<"input"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  id: string;
+}) {
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <label className="text-sm font-semibold" htmlFor={id}>{label}</label>
+      <input id={id} className={cn(inputClass, error && "border-destructive", className)} aria-invalid={Boolean(error)}
+        aria-describedby={error || hint ? `${id}-detail` : undefined} {...props} />
+      {error || hint ? <p id={`${id}-detail`} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>{error ?? hint}</p> : null}
+    </div>
+  );
+}

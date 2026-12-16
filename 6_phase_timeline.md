@@ -18,7 +18,7 @@ Planning estimate for one experienced full-stack developer working full-time wit
 | 6 | Integration, security, QA, optimization, deployment | 8 days | 46–53 | Verified release and operational handoff |
 | **Total** | **Complete baseline scope** | **53 days** | **~11 working weeks** | **Production candidate after all gates pass** |
 
-This estimate is deliberately broader than the earlier rough 42-day plan because it includes all 24 macro features, dual-theme/mobile QA, staff MFA, secure scan pipeline, assessments, historical reporting and release verification. A shorter MVP is possible only by explicitly deferring scope; do not silently cut features. Re-estimate after Phase 1 when actual dependencies and staffing are known.
+This estimate is deliberately broader than the earlier rough 42-day plan because it includes all 24 macro features, dual-theme/mobile QA, secure scan pipeline, assessments, historical reporting and release verification. A shorter MVP is possible only by explicitly deferring scope; do not silently cut features. Re-estimate after Phase 1 when actual dependencies and staffing are known.
 
 ```mermaid
 flowchart LR
@@ -39,14 +39,14 @@ flowchart LR
 |---|---|---|
 | 1 | Review references, decisions, repository; scaffold Next.js/TypeScript, package manager, environment, CI baseline | Working local app, setup README, implementation-status log, pinned dependencies |
 | 2 | Neon connection, Drizzle schema and migrations for identity, roles, settings, audit/outbox; isolated seed/test DB | Version-controlled migrations, reproducible seed and DB connectivity |
-| 3–4 | Better Auth setup, email verification/reset, staff invites, MFA, account states, session and permission/object-scope helpers | Real auth routes, secure role landing, first admin bootstrap |
+| 3–4 | Better Auth setup, email verification/reset, staff invites, account states, session and permission/object-scope helpers | Real auth routes, secure role landing, first admin bootstrap |
 | 5 | Gradly logo/assets, token integration, typography, light/dark/system, responsive app shell and navigation | Shared layouts and role-aware menu |
 | 6 | Shared buttons/forms/tables/dialogs/errors/loading/empty, staff roles and base settings | Reusable components, settings and staff management |
 | 7 | Notification/outbox base, auth/role tests, screenshots, lint/types/build | Phase 1 evidence and resolved foundational risks |
 
-**Tasks:** Implement public landing/placeholder-free minimal catalog entry, login/register/verify/reset/status pages and protected workspace shells. Workspace shells display only implemented actions; no fake metrics. Establish server-only DB imports, environment validation, safe error handling and audit patterns. Setup private R2 and scanner/email provider contracts; verify credentials or record blockers. No production secret in source. Use role-scoped test accounts, two batches once data exists.
+**Tasks:** Implement public landing/placeholder-free minimal catalog entry, login/register/verify/reset/status pages and protected workspace shells. Workspace shells display only implemented actions; no fake metrics. Establish server-only DB imports, environment validation, safe error handling and audit patterns. Set up the private Neon Object Storage and scanning/email provider contracts; verify credentials or record blockers. No production secret in source. Use role-scoped test accounts, two batches once data exists.
 
-**Gate:** Valid login/logout/verification/reset, pending applicant restricted, staff invitation and MFA verified, unauthorized URL/action denied, theme and responsive shell verified, migration runs on fresh DB, lint/types/tests/build pass. If email/MFA cannot be verified because credentials absent, record as blocked, not complete.
+**Gate:** Valid login/logout/verification/reset, pending applicant restricted, staff invitation verified, unauthorized URL/action denied, theme and responsive shell verified, migration runs on fresh DB, lint/types/tests/build pass. If email delivery cannot be verified because credentials absent, record as blocked, not complete.
 
 ## 3. Phase 2 — Admissions, courses, batches and intern management
 
@@ -81,7 +81,7 @@ flowchart LR
 | 20–21 | Batch attendance policy, self check-in, history/calendar, cutoff job, optional checkout | Daily attendance and duplicate-safe service |
 | 22 | Leave, correction, mentor verification, manual/bulk marking and audit | Attendance exception workflow |
 | 23 | Assignment creation, allocation, deadline, rubric and notification | Real published task list |
-| 24–25 | ZIP/PDF/link/text submission, signed R2 upload, scans, immutable attempts | Submission UI and secure file flow |
+| 24–25 | ZIP/PDF/link/text submission, signed Neon Object Storage upload, scans, immutable attempts | Submission UI and secure file flow |
 | 26 | Mentor review queue, marks, feedback, revision/resubmission; intern result | End-to-end assignment review |
 | 27 | Integration tests, boundary/concurrency tests, screenshots, responsive dashboard completion | Phase 3 gate |
 
@@ -140,7 +140,7 @@ flowchart LR
 | Days | Work package | Concrete output |
 |---|---|---|
 | 46 | Full requirements traceability and E2E cross-role regression | F01–F24 verified or explicitly blocked matrix |
-| 47 | Security review, object/role isolation, session/MFA, rate limits, file scanning and malicious input tests | Security test evidence and fixes |
+| 47 | Security review, object/role isolation, session handling, rate limits, file scanning and malicious input tests | Security test evidence and fixes |
 | 48 | Data integrity, concurrency, timezone, scheduled job replay, email retry and export testing | Reliable operations and audit verification |
 | 49 | Performance profiling, SQL indexes/EXPLAIN, pagination, bundle optimization, agreed workload test | Measured baseline and bottleneck fixes |
 | 50 | Desktop/tablet/mobile, light/dark, keyboard, accessibility and visual regression | Responsive and accessible final UI |
@@ -152,8 +152,8 @@ flowchart LR
 
 - [ ] Every F01–F24 has implementation evidence and applicable unit/integration/E2E test evidence; no critical/high unresolved defect.
 - [ ] CI passes lint, typecheck, tests and production build; branch preview and staging are isolated from production.
-- [ ] Verify current hosting plan, Neon connection/quotas, R2 CORS/private bucket, malware scanner, SMTP/email, cron cadence, approved timezone/attendance/file policies, secrets and HTTPS.
-- [ ] Real file upload/quarantine/clean review/download, auth email, MFA, notification retries and cutoff job verified with appropriate test accounts.
+- [ ] Verify current hosting plan, Neon connection/quotas, Neon Object Storage CORS and private buckets, malware scanner, Reloop email, cron cadence, approved timezone/attendance/file policies, secrets and HTTPS.
+- [ ] Real file upload/quarantine/clean review/download, auth email, notification retries and cutoff job verified with appropriate test accounts.
 - [ ] Database migration and rollback reviewed; backup/restore drill completed against isolated environment; retention/cleanup policies documented.
 - [ ] Role permissions, CSRF/origin handling, rate limiting, IDOR, session revocation, XSS, CSV injection, unsafe file and cross-batch tests pass.
 - [ ] Accessibility/keyboard/reduced motion, mobile/tablet/desktop and theme tests pass; no known blocking layout defects.

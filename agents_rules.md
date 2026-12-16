@@ -35,12 +35,12 @@ One Next.js modular monolith; no separately deployed API server. Browser communi
 | Application | Next.js App Router, React, strict TypeScript |
 | UI | Tailwind CSS v4, shadcn/ui, Lucide, Satoshi/Inter, next-themes or equivalent |
 | Forms | React Hook Form + Zod; server validates independently |
-| Auth | Better Auth with Drizzle adapter; email/password, verification, reset, staff MFA |
+| Auth | Better Auth with Drizzle adapter; email/password, verification and reset |
 | Database | Neon PostgreSQL, Drizzle ORM + Drizzle Kit, Neon serverless Pool/transaction-capable driver |
 | Tables/charts | TanStack Table, Recharts |
 | Learning content | Markdown with safe renderer and code highlighting; rich editor optional |
-| Object storage | Private Cloudflare R2, AWS SDK v3, presigned upload/download |
-| Email/jobs | Resend or approved SMTP, DB outbox, protected scheduled Next.js route |
+| Object storage | Private Neon Object Storage, AWS SDK v3 with path-style addressing, presigned upload/download |
+| Email/jobs | Reloop transactional email API, DB outbox, protected scheduled Next.js route |
 | Tests | Vitest, Playwright, isolated test database |
 | Hosting | Vercel Node runtime proposed; VPS alternative, no static-only deployment |
 | Optional | TanStack Query for genuinely interactive client-heavy data; React PDF for documents; monitoring provider |
@@ -54,9 +54,9 @@ flowchart TD
   E --> A[Session + permission + record scope + Zod]
   A --> S[Domain services and scoped queries]
   S --> D[(Neon PostgreSQL via Drizzle)]
-  S --> R[Private R2 signing and metadata]
-  U -->|Short-lived signed PUT| R2[(R2 private objects)]
-  R --> R2
+  S --> R[Private Neon Object Storage signing and metadata]
+  U -->|Short-lived signed PUT| Store[(Neon private objects)]
+  R --> Store
   S --> O[Database outbox and scheduled jobs]
   O --> M[Email / scan provider]
 ```
@@ -138,19 +138,19 @@ Authentication is not authorization. Apply session → account status → permis
 | Admin/HR | Permission-controlled operations across company; only authorized staff may assign roles |
 | Management | Read-only authorized aggregates, permitted drill-down and exports; no attendance/grade/profile mutation |
 
-Do not derive roles from user-submitted form fields. Separate internal feedback from published feedback. Use secure HttpOnly cookies, appropriate SameSite/Secure settings, CSRF/origin checks as supported, rate limiting for auth/public forms, verified email, password reset expiry and staff MFA. No phone-number password. Suspended user sessions cannot access protected data; revoke sessions when needed. Bootstrap first admin with a controlled one-time procedure; never seed default production password.
+Do not derive roles from user-submitted form fields. Separate internal feedback from published feedback. Use secure HttpOnly cookies, appropriate SameSite/Secure settings, CSRF/origin checks as supported, rate limiting for auth/public forms, verified email and password reset expiry. No phone-number password. Suspended user sessions cannot access protected data; revoke sessions when needed. Bootstrap first admin with a controlled one-time procedure; never seed default production password.
 
 Collect only needed data and record consent version/time. Restrict resumes, college letters, contact details and internal notes. Logs must not contain passwords, access tokens, signed URLs, raw documents or unnecessary PII. Use output escaping/sanitization for Markdown, notes and CSV formula injection; reject executable HTML and unsafe URL schemes. Data retention and deletion/redaction require authorized policy, not casual hard deletes. Prevent IDOR, privilege escalation, mass assignment, XSS, SQL injection, brute force and file access leakage. Test negative cases explicitly.
 
 ## 8. Uploads and scheduled operations
 
-Upload: authorize target → create upload intent with random server-generated key, allowed type/size/expiry → sign short-lived PUT → browser uploads directly to private R2 → server HEAD verifies object/key/size/type and intent → quarantine/scan → clean result permits linking immutable attempt and review. Do not trust browser MIME or scan flags. Restrict bucket CORS to permitted origins. Scanner must inspect content safely, including archive limits/zip bombs, without executing code or extracting on the app host. Quarantine objects must not be accessible to reviewers or public. Handle cancellation/retry, expired intents, invalid files and orphan cleanup. Downloads require fresh scope check, clean status, short-lived signed GET and safe attachment disposition. Never store ZIP/PDF binary blobs in Neon.
+Upload: authorize target → create upload intent with random server-generated key, allowed type/size/expiry → sign short-lived PUT → browser uploads directly to private Neon Object Storage → server HEAD verifies object/key/size/type and intent → quarantine/scan → clean result permits linking immutable attempt and review. Do not trust browser MIME or scan flags. Restrict bucket CORS to permitted origins. Scanner must inspect content safely, including archive limits/zip bombs, without executing code or extracting on the app host. Quarantine objects must not be accessible to reviewers or public. Handle cancellation/retry, expired intents, invalid files and orphan cleanup. Downloads require fresh scope check, clean status, short-lived signed GET and safe attachment disposition. Keep the documents and projects buckets private on the corresponding database branch. Store only object references and metadata in PostgreSQL.
 
 Scheduler: protected route validates cron secret, claims durable DB job/outbox rows atomically, uses bounded retries/backoff and idempotency, logs failures. Attendance cutoff, reminder delivery, orphan cleanup and internship end flags must survive repeated runs. Use read-time lesson release when possible. Verify provider plan supports desired cadence; VPS cron is alternative. Do not require precise cron execution for data correctness; catch up missed windows safely.
 
 ## 9. Development environment and verification
 
-Create `.env.example` (placeholders only), validate required configuration at startup/server boundary, separate dev/staging/prod. Suggested variables: `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `EMAIL_FROM`, `RESEND_API_KEY` or SMTP settings, `CRON_SECRET`, scanner provider credentials. Exact names must match implementation; no secret in `NEXT_PUBLIC_*`. Gitignore env/local dumps. Document required vs optional configuration.
+Create `.env.example` (placeholders only), validate required configuration at startup/server boundary, separate dev/staging/prod. Suggested variables: `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_STORAGE_DOCUMENTS_BUCKET`, `NEON_STORAGE_PROJECTS_BUCKET`, `EMAIL_FROM`, `RELOOP_API_KEY`, `CRON_SECRET`, scanner provider credentials. Exact names must match implementation; no secret in `NEXT_PUBLIC_*`. Gitignore env/local dumps. Document required vs optional configuration.
 
 Provide scripts for `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `db:generate`, `db:migrate`, `db:seed` (test/demo only). Use actual supported commands for chosen package manager. Seed fictional examples for each role, two distinct batches, current and historical enrollment, submissions, attendance and approval states. Prevent seeds from accidentally running on production.
 

@@ -6,7 +6,7 @@
 
 Read `references/Gradly_Brand_Kit.pdf` and `references/Gradly_UI_Example_Kit.pdf` before designing any page. Inspect `references/Gradly_Dashboard_Preview.png` and `references/Gradly_UI_Preview.png`. Use the actual assets in `references/assets/`: `design-tokens.json`, `gradly-theme.css`, SVG logo variants and integration README. The screenshots are static concepts with fictional data, not final page dimensions. Extend their visual language to every screen in `project_features.md`; do not copy unrelated BrightPath branding or generate a generic admin template.
 
-The application must look like a cohesive product: neutral canvas, energetic solid-colour signature cards, generous whitespace, compact icon-first navigation, readable typography, clear priorities and purposeful interactions. Intern screens are more expressive; mentor/admin screens prioritize efficient work; management emphasizes analytics. Do not use excessive gradients, glassmorphism, dense shadows, ornamental animations, random colours or oversized decorative icons.
+The application must look like a cohesive product: neutral canvas, energetic solid-colour signature cards, generous whitespace, compact icon-first navigation, readable typography, clear priorities and purposeful interactions. Intern screens are more expressive; mentor/admin screens prioritize efficient work; management emphasizes analytics. Use restrained blue gradients on compact dashboard introductions, selected navigation, primary actions, and download controls. Keep record surfaces neutral and use Gradly’s four colors as meaningful learning and work accents. Avoid repeated decorative icon tiles and arrows on dashboard metrics. Avoid dense shadows, ornamental animations, random colours or oversized decorative icons.
 
 ## 2. Identity, assets and tokens
 
@@ -68,7 +68,7 @@ Satoshi is the production UI typeface (400/500/700); obtain from a legitimate li
 | Compact/table | 14 / 20px | 400 |
 | Caption | 12 / 16px | 500 |
 
-Use 4, 8, 12, 16, 20, 24, 32, 40, 48, 64px spacing. Card radius 24px, control radius 12px, pill radius full. Use 1px subtle borders and minimal elevation. Large forms/tables sit in white or dark card surfaces; avoid nesting cards unnecessarily. Desktop gutter 24–32px, mobile 16px. Keep form fields readable and aligned; prefer max-width prose/form content over full-width long lines.
+Use 4, 8, 12, 16, 20, 24, 32, 40, 48, 64px spacing. Card radius 16px, control radius 12px, pill radius full. Use 1px subtle borders and minimal elevation. Large forms/tables sit in white or dark card surfaces; avoid nesting cards unnecessarily. Desktop gutter 24–32px, mobile 16px. Keep form fields readable and aligned; prefer max-width prose/form content over full-width long lines.
 
 | Width | Layout |
 |---|---|
@@ -80,7 +80,7 @@ Breakpoints sm 640, md 768, lg 1024, xl 1280, 2xl 1536. Verify at 360, 390, 768,
 
 ## 4. Global shell and navigation
 
-Single protected layout with role-aware navigation generated from actual permissions. Public/auth shell separate. Desktop: logo, icon-first rail with labels on expand and accessible tooltips, compact top bar with scoped search (or omit until implemented), notifications and profile menu. Mobile: top brand/profile/notifications, intern bottom tabs Overview/Learning/Attendance/Tasks/Projects, more menu for other routes; staff drawer with all permitted destinations. Use URL-based routing and active state, breadcrumbs on deep pages, page titles and contextual primary action. Preserve list filters in URL and restore when returning from details.
+Single protected layout with role-aware navigation generated from actual permissions. Public/auth shell separate. Desktop: logo, icon-first rail with labels on expand and accessible tooltips, compact top bar with search for permitted workspace pages, notifications and a profile menu. Remember the desktop sidebar preference. Mobile: top brand/profile/notifications, intern bottom tabs Overview/Learning/Attendance/Tasks/Projects, more menu for other routes; staff drawer with all permitted destinations. Use URL-based routing and active state, breadcrumbs on deep pages, page titles and contextual primary action. Preserve list filters in URL and restore when returning from details.
 
 | Role | Menu groups |
 |---|---|
@@ -94,12 +94,14 @@ Role visibility is not authorization. Hide inaccessible controls, but enforce se
 
 ## 5. Reusable component system
 
+Use Phosphor icons consistently for navigation, file formats, and actions. Use regular weight for controls and duotone for the active destination. Keep icons at 20px in navigation and 16–20px in controls. Omit icons that repeat a nearby label without aiding recognition.
+
 Build shared primitives once with shadcn/Radix and accessible composition, not duplicate buttons/forms per module. Component inventory: AppShell, PageHeader, SectionHeader, Breadcrumbs, EmptyState, ErrorState, Skeleton, StatCard, SignatureCard, StatusBadge, ProgressBar, DateRangeFilter, DataTable, Pagination, FileUpload, ConfirmDialog, FormField, Stepper, AuditTimeline, NotificationList, Search/FilterBar, Tabs, MobileDetailSheet, ThemeToggle. Business-specific components stay in their modules.
 
-- Buttons: primary blue, neutral secondary, outline, ghost, destructive red, accent lime for check-in; orange highlight with carbon text. One main action per section; secondary actions subordinate. Spinner/pending state prevents double click, but server must also be idempotent. Disabled explains reason where relevant.
+- Buttons: primary blue, neutral secondary, outline, ghost, destructive red, accent lime for check-in; orange highlight with carbon text. One main action per section; secondary actions subordinate. Use a subtle blue-tinted glass treatment for download, filter and creation controls. Spinner/pending state prevents double click, but server must also be idempotent. Disabled explains reason where relevant.
 - Forms: visible labels, helper text, required indicators, inline validation plus accessible error summary, appropriate input types, keyboard support, no placeholder-only labels. Preserve valid entered data after errors. Confirmation for risky operations. Unsaved changes warning where appropriate.
 - Registration: five steps Personal → Education → Skills/professional → Internship preferences → Documents/declaration. Progress stepper; Back/Continue, Save draft, review/submit. Mobile single column; desktop use split panel or centered card. Step validation; final validation server-side. Explain pending approval; correction request highlights fields. Never show sample student data in real form.
-- Tables: scoped search, filter chips, sortable headers, pagination, selection and clear bulk actions; row actions via labeled menu. Show total if query provides it; handle no results separately from empty database. Avoid rendering sensitive columns by default. Confirm bulk mutations with count and failures.
+- Tables: use the shared table controls inside each table panel. Put search on its own first row and every filter beneath it in one horizontal row, with contained horizontal scrolling on narrow screens. Keep field sizing and Apply filters / Clear filters labels consistent. Include filter chips, sortable headers, pagination, selection and clear bulk actions; row actions via labeled menu. Show total if query provides it; handle no results separately from empty database. Avoid rendering sensitive columns by default. Confirm bulk mutations with count and failures. Use the shared download dialog for PDF, CSV, Excel (.xlsx), and HTML. Show the applied filters and record counts and let users choose selected rows, filtered results, or the full table scope. Let users adjust the selection inside the dialog.
 - Upload: drag/drop plus accessible file picker, allowed format/size, progress, cancel/retry, quarantine/pending/failed/ready states; link GitHub/text alongside files. Explicit final submit distinct from upload. Never show success until server finalizes. Review shows file name, size, attempt and scan status; downloads only if authorized and clean.
 - Dialogs/sheets: clear heading and description, focus trap/restore, Escape where safe, confirmation for reject, suspend, revoke, archive or manual corrections. Complex forms use dedicated pages. Do not use toast as only error feedback.
 - Progress and metrics: display real numerator/denominator, scope and date range. Zero vs unavailable distinct. Chart empty/loading/error state; legends and accessible table alternative. No fake metrics or fabricated avatars.

@@ -53,7 +53,7 @@ The original architecture left several policies configurable; use these **propos
 | Topic | Initial choice |
 |---|---|
 | Company | One organization; future multi-tenancy out of scope |
-| Authentication | Verified email + password; phone is contact data; staff MFA; OTP login optional |
+| Authentication | Verified email + password; phone is contact data; authenticator-based MFA is deferred |
 | Timezone | Asia/Kolkata; store UTC instants plus batch-local work date |
 | Check-in | Mandatory self check-in on scheduled workdays; default time-window verification; optional checkout/QR/network controls |
 | Demo schedule | Mon–Fri, 10:00–19:00, check-in opens 09:45, grace to 10:15, cutoff 12:00; per-batch configurable |
@@ -63,7 +63,7 @@ The original architecture left several policies configurable; use these **propos
 | Curriculum | Published immutable version; batch overrides through new version/schedule, not overwrite |
 | Evaluation | Example weights attendance 15%, assignments 25%, assessments 20%, projects 30%, conduct 10%; editable by course, total 100%; missing evidence flagged, not silently zero |
 | Reports | CSV/Excel plus print/PDF where relevant; scoped data and export audit |
-| Hosting | Vercel Node runtime proposed; Neon and R2; SMTP/Resend and scanner selection pending |
+| Hosting | Vercel Node runtime proposed; Neon PostgreSQL and Neon Object Storage; Reloop for transactional email; scanner selection pending |
 
 No mandatory GPS/biometric attendance, payment collection, WhatsApp, AI grading, automatic code execution, discussion forum, college portal, GitHub activity sync, or SaaS tenancy in initial scope. GitHub links are supported. Optional network/rotating QR verification can be added as batch policy without making it mandatory; if enabled, validate on server, never imply device or physical presence is proven by time-only check-in.
 
@@ -72,7 +72,7 @@ No mandatory GPS/biometric attendance, payment collection, WhatsApp, AI grading,
 ### F01 — Authentication and account lifecycle [Phase 1]
 **Actors:** all users, admin. **Routes:** `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/application/status`, workspace entry, account security.
 
-- Email/password registration and email verification; staff invitation and MFA enrollment; reset and secure session/logout. Reject duplicate normalized emails; allow recovery instead of duplicate account. Never use phone number as permanent password.
+- Email/password registration and email verification; staff invitation and acceptance; reset and secure session/logout. Reject duplicate normalized emails; allow recovery instead of duplicate account. Never use phone number as permanent password.
 - Applicant may sign in before approval but only see own draft/status. Approved active enrollment unlocks intern workspace. Suspended users are blocked; completed interns retain approved historical read access. Resolve role landing from actual grants/status, not client-supplied role.
 - Admin controls invitations, activation/suspension and session revocation; rate limits and non-enumerating auth responses.
 

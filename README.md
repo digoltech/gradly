@@ -1,15 +1,25 @@
 # Gradly
 
-Gradly is a single-company internship management portal. Phase 1 provides the application shell, account lifecycle, role-based access, and the foundation for settings, audit, and notifications. See [implementation status](docs/implementation-status.md) for verification and open items.
+Internship onboarding, permissions and progress tracking. Check the assigned issue and the current implementation with your mentor before changing behavior.
 
-## Run locally
+**First contribution** · [Onboarding](docs/intern-onboarding.md) · [Setup](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
 
-Use Node.js 24 and npm.
+**Working agreements** · [Contributing](CONTRIBUTING.md) · [Code](CODING-STANDARD.md) · [Git](GIT-STANDARD.md) · [Agents](AGENTS.md) · [Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Rights](docs/rights.md)
+
+## Local development
+
+Next.js App Router pages in src/app use server actions and route handlers. Keep authenticated changes server-side, check session, account status, permission, record scope and workflow state, then use Drizzle transactions against PostgreSQL. Keep audit records append-only. Treat uploads, exports, scheduled jobs and invitation links as independent authorization boundaries.
+
+Install Node.js 24 and npm. Start with [environment setup](docs/getting-started.md) before running the app. From the repository root:
 
 ```sh
 npm ci
 npm run dev
 ```
+
+Use `npm run check:push` for fast checks and `npm run verify` for the [full suite](docs/testing.md). Reviewers should read the [maintainer guide](docs/maintainer-guide.md).
+
+Gradly is a single-company internship management portal. Phase 1 provides the application shell, account lifecycle, role-based access, and the foundation for settings, audit, and notifications. See [implementation status](docs/implementation-status.md) for verification and open items.
 
 Use the local `APP_URL` from `.env.local`. Start from `.env.example` when setting up a new environment. Public pages and the UI shell can start before integrations are configured.
 

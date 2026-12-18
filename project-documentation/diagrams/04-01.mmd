@@ -1,0 +1,11 @@
+flowchart TD
+User[Session] --> V{Active and verified?}
+V -->|No| L[Login or verification]
+V -->|Yes| G{Staff grants?}
+G -->|Yes| S[Resolve granted workspace]
+S --> A[Admin]
+S --> M[Mentor]
+S --> R[Management]
+G -->|No| P{Intern profile?}
+P -->|Yes| I[Intern]
+P -->|No| C[Applicant]

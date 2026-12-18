@@ -1,0 +1,15 @@
+sequenceDiagram
+participant P as Applicant
+participant S as Gradly
+participant A as Admin
+participant DB as PostgreSQL
+P->>S: Submit completed revision
+S->>DB: Check owner and persist submission
+A->>S: Review and choose batch
+S->>DB: Serialize admission and recheck capacity
+alt Seat available
+DB-->>S: Persist profile and enrolment
+S-->>P: Show onboarding
+else Conflict
+S-->>A: Resolve duplicate or capacity conflict
+end

@@ -1,0 +1,11 @@
+flowchart TD
+Visitor[Applicant or intern] --> UI[Next.js App Router]
+Staff[Admin, mentor or management] --> UI
+UI --> Identity[Better Auth session and role grants]
+Identity --> Services[Server actions and route handlers]
+Services --> DB[(PostgreSQL via Drizzle)]
+Services --> Files[Private object storage]
+Files --> Scan[ClamAV scan]
+Jobs[Scheduled POST requests] --> Services
+DB --> Queue[Encrypted email outbox]
+Queue --> Delivery[Reloop]

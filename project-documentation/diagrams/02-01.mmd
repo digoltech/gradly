@@ -1,0 +1,18 @@
+flowchart TD
+A[Browse open courses] --> B{Ready to apply?}
+B -->|No| C[Send inquiry]
+C --> D[Staff follow up]
+D --> E[Register and verify]
+B -->|Yes| E
+E --> F[Save application and upload evidence]
+F --> G{Admin review}
+G -->|Correction| F
+G -->|Reject| H[Show decision]
+G -->|Approve| I[Create profile and enrol]
+I --> J[Onboarding and daily work]
+J --> K[Projects and assessments]
+K --> L[Feedback and eligibility]
+L --> M{Completion decision}
+M -->|Extend| J
+M -->|Complete| N[Issue documents and record outcome]
+N --> O[Alumni or new enrolment]

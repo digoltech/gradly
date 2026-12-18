@@ -1,0 +1,327 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gradly | Modules and features</title><style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1020px;padding:5%;color:#21324a;font:16px/1.55 'Segoe UI',Arial,sans-serif;overflow-wrap:anywhere}header{border-top:6px solid #4940a5;padding:18px 0 8px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:.82em;color:#4940a5}h1,h2,h3,h4{line-height:1.22;break-after:avoid;color:#12233e}h1{font-size:2.65em;margin:8px 0 22px;letter-spacing:-.035em}h2{border-top:1px solid #c7d4e4;padding-top:14px;color:#4940a5;margin:1.55em 0 .55em;font-size:1.6em}h3{font-size:1.22em}a{color:#4940a5}nav{background:#f1f5fa;padding:14px 18px;columns:2;column-gap:20px;font-size:.91em}nav a{display:block;text-decoration:none;break-inside:avoid;padding:3px}table{border-collapse:collapse;width:100%;font-size:.89em;margin:1em 0}tr,figure{break-inside:avoid}td,th{text-align:left;vertical-align:top;padding:.55em;border:1px solid #d5dfeb}th{background:#4940a5;color:white}tr:nth-child(even){background:#f4f7fb}figure{margin:18px 0}img{display:block;max-width:100%;max-height:151mm;margin:auto}code,pre{font:0.92em Consolas,monospace;white-space:pre-wrap}pre,blockquote{background:#f1f5fa;padding:1em;border-left:3px solid #4940a5;margin:1em 0}ul,ol{padding-left:1.5em}p{orphans:3;widows:3} @media print{body{padding:0;font-size:10pt;line-height:1.42}table{font-size:8.4pt}nav{columns:auto;display:grid;grid-template-columns:1fr 1fr}a{text-decoration:none}thead{display:table-header-group}}@media(max-width:600px){nav{columns:1}table{display:block;overflow:auto}td,th{min-width:95px}}</style><header>Gradly &nbsp; / &nbsp; Product handbook &nbsp; 03 &nbsp; / &nbsp; 04</header><h1>Modules and features</h1><nav><a href="#verification-record">Verification record</a><a href="#f01-authentication">F01 Authentication</a><a href="#f02-roles-and-settings">F02 Roles and settings</a><a href="#f03-courses-and-batches">F03 Courses and batches</a><a href="#f04-inquiries">F04 Inquiries</a><a href="#f05-registration">F05 Registration</a><a href="#f06-approval">F06 Approval</a><a href="#f07-intern-directory">F07 Intern directory</a><a href="#f08-enrollment">F08 Enrollment</a><a href="#f09-curriculum-authoring">F09 Curriculum authoring</a><a href="#f10-learning">F10 Learning</a><a href="#f11-assignment-allocation">F11 Assignment allocation</a><a href="#f12-assignment-review">F12 Assignment review</a><a href="#f13-project-library">F13 Project library</a><a href="#f14-project-workspace">F14 Project workspace</a><a href="#f15-project-review">F15 Project review</a><a href="#f16-attendance">F16 Attendance</a><a href="#f17-assessments">F17 Assessments</a><a href="#f18-performance">F18 Performance</a><a href="#f19-communications">F19 Communications</a><a href="#f20-documents">F20 Documents</a><a href="#f21-completion">F21 Completion</a><a href="#f22-management">F22 Management</a><a href="#f23-reporting">F23 Reporting</a><a href="#f24-security-and-maintenance">F24 Security and maintenance</a></nav>
+<h2 id="verification-record">Verification record</h2>
+<p>18 December 2026 · Vitest passed 4 unit and 11 integration tests on disposable PostgreSQL. Chromium used the existing Next.js production build. Three browser cases passed and three were skipped. The three storage-dependent journeys require a disposable storage service and ClamAV. They remain blocked. Earlier evidence from docs/release-verification.md is identified separately below.</p>
+<p>“Passed” covers the named scenario only. A passing service test does not establish that every control works in a browser. Source paths below are relative to src/modules unless otherwise indicated.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Browser check</th>
+<th>Backend check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F01 Authentication</td>
+<td>Passed · redirects</td>
+<td>Passed · accounts</td>
+</tr>
+<tr>
+<td>F02 Roles and settings</td>
+<td>Passed · mentor denied admin</td>
+<td>Passed · accounts</td>
+</tr>
+<tr>
+<td>F03 Courses and batches</td>
+<td>Code-reviewed</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F04 Inquiries</td>
+<td>Code-reviewed</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F05 Registration</td>
+<td>Blocked journey</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F06 Approval</td>
+<td>Blocked journey</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F07 Intern directory</td>
+<td>Blocked journey</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F08 Enrollment</td>
+<td>Blocked journey</td>
+<td>Passed · admissions</td>
+</tr>
+<tr>
+<td>F09 Curriculum authoring</td>
+<td>Blocked journey</td>
+<td>Passed · daily</td>
+</tr>
+<tr>
+<td>F10 Learning</td>
+<td>Blocked journey</td>
+<td>Passed · daily</td>
+</tr>
+<tr>
+<td>F11 Assignment allocation</td>
+<td>Blocked journey</td>
+<td>Passed · daily</td>
+</tr>
+<tr>
+<td>F12 Assignment review</td>
+<td>Blocked journey</td>
+<td>Passed · daily</td>
+</tr>
+<tr>
+<td>F13 Project library</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F14 Project workspace</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F15 Project review</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F16 Attendance</td>
+<td>Blocked journey</td>
+<td>Passed · daily</td>
+</tr>
+<tr>
+<td>F17 Assessments</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F18 Performance</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F19 Communications</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F20 Documents</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F21 Completion</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F22 Management</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F23 Reporting</td>
+<td>Blocked journey</td>
+<td>Passed · evaluation</td>
+</tr>
+<tr>
+<td>F24 Security and maintenance</td>
+<td>Passed · mobile theme</td>
+<td>Passed · job denial</td>
+</tr>
+</tbody></table>
+<h2 id="f01-authentication">F01 Authentication</h2>
+<p>Account holder verifies identity. Reject suspended users and unsafe redirects.</p>
+<ul>
+<li><strong>Entry</strong> /login, /register, /account/security</li>
+<li><strong>Implementation</strong> auth/config, auth/server</li>
+<li><strong>Prior development evidence</strong> Account integration and Chromium sign-in, protected redirects, verification/reset, suspension and session revocation</li>
+<li><strong>Remaining check</strong> Staging HTTPS and inbox receipt.</li>
+</ul>
+<h2 id="f02-roles-and-settings">F02 Roles and settings</h2>
+<p>Admin invites staff and changes grants. Check active admin permission on mutation.</p>
+<ul>
+<li><strong>Entry</strong> /admin/staff, /admin/settings, /admin/audit</li>
+<li><strong>Implementation</strong> staff/service, settings/service</li>
+<li><strong>Prior development evidence</strong> Staff invitation/rules and admin/mentor/management boundaries</li>
+<li><strong>Remaining check</strong> Confirm workspace roles and organization settings.</li>
+</ul>
+<h2 id="f03-courses-and-batches">F03 Courses and batches</h2>
+<p>Admin publishes dates and capacity. Hide unavailable courses.</p>
+<ul>
+<li><strong>Entry</strong> /programs, /admin/courses, /admin/batches</li>
+<li><strong>Implementation</strong> admissions/catalog, admissions/service</li>
+<li><strong>Prior development evidence</strong> Course and batch setup, published curriculum and seat validation</li>
+<li><strong>Remaining check</strong> Confirm operational cohort schedule.</li>
+</ul>
+<h2 id="f04-inquiries">F04 Inquiries</h2>
+<p>Visitor submits contact details. Staff update the pipeline and preserve events.</p>
+<ul>
+<li><strong>Entry</strong> /inquiry, /admin/inquiries</li>
+<li><strong>Implementation</strong> admissions/service</li>
+<li><strong>Prior development evidence</strong> Intake, conversion and scoped pipeline</li>
+<li><strong>Remaining check</strong> Validate production fields and volume.</li>
+</ul>
+<h2 id="f05-registration">F05 Registration</h2>
+<p>Applicant edits an owned draft. Require complete steps and acceptable documents.</p>
+<ul>
+<li><strong>Entry</strong> /application, /application/status</li>
+<li><strong>Implementation</strong> admissions/form, admissions/service</li>
+<li><strong>Prior development evidence</strong> Application draft, clean PDF and submission through Chromium</li>
+<li><strong>Remaining check</strong> Verify staged storage origin and scanner.</li>
+</ul>
+<h2 id="f06-approval">F06 Approval</h2>
+<p>Admin records a decision against the submitted revision. Recheck duplication and capacity.</p>
+<ul>
+<li><strong>Entry</strong> /admin/applications</li>
+<li><strong>Implementation</strong> admissions/service</li>
+<li><strong>Prior development evidence</strong> Correction, approval, seat race and duplicate handling</li>
+<li><strong>Remaining check</strong> Stakeholder approval walkthrough.</li>
+</ul>
+<h2 id="f07-intern-directory">F07 Intern directory</h2>
+<p>Admin manages profiles. Keep private details outside unrelated workspaces.</p>
+<ul>
+<li><strong>Entry</strong> /admin/interns, /intern/profile</li>
+<li><strong>Implementation</strong> admissions/service, admissions/reports</li>
+<li><strong>Prior development evidence</strong> Permanent profile and scoped directory/export</li>
+<li><strong>Remaining check</strong> Review role visibility and export policy.</li>
+</ul>
+<h2 id="f08-enrollment">F08 Enrollment</h2>
+<p>Admin changes participation. Preserve prior events on transfer.</p>
+<ul>
+<li><strong>Entry</strong> /admin/batches/[id]/enrollments, /intern/enrollments</li>
+<li><strong>Implementation</strong> admissions/service</li>
+<li><strong>Prior development evidence</strong> Enrollment, transfer, onboarding and history</li>
+<li><strong>Remaining check</strong> Confirm cohort operations.</li>
+</ul>
+<h2 id="f09-curriculum-authoring">F09 Curriculum authoring</h2>
+<p>Staff prepare drafts. Preserve published versions when editing.</p>
+<ul>
+<li><strong>Entry</strong> /admin/courses/[id]/curriculum, /mentor/batches/[id]/curriculum</li>
+<li><strong>Implementation</strong> daily/learning</li>
+<li><strong>Prior development evidence</strong> Immutable published version, release offsets and scanned resources</li>
+<li><strong>Remaining check</strong> Review sample curriculum versions.</li>
+</ul>
+<h2 id="f10-learning">F10 Learning</h2>
+<p>Intern opens released content. Prevent access before release and repeated completion.</p>
+<ul>
+<li><strong>Entry</strong> /intern/learning/[id]</li>
+<li><strong>Implementation</strong> daily/learning</li>
+<li><strong>Prior development evidence</strong> Locked-resource denial and completion persistence after reload</li>
+<li><strong>Remaining check</strong> Validate user navigation on hosted mobile.</li>
+</ul>
+<h2 id="f11-assignment-allocation">F11 Assignment allocation</h2>
+<p>Staff publish to eligible recipients. Enforce the target scope.</p>
+<ul>
+<li><strong>Entry</strong> /mentor/assignments, /admin/assignments</li>
+<li><strong>Implementation</strong> daily/assignments</li>
+<li><strong>Prior development evidence</strong> Published allocation limited to the intended intern or batch</li>
+<li><strong>Remaining check</strong> Confirm reviewer permissions.</li>
+</ul>
+<h2 id="f12-assignment-review">F12 Assignment review</h2>
+<p>Intern submits clean work. Reviewer controls publication and revision requests.</p>
+<ul>
+<li><strong>Entry</strong> /intern/assignments/[id], /mentor/reviews</li>
+<li><strong>Implementation</strong> daily/assignments, files/scan</li>
+<li><strong>Prior development evidence</strong> Scanned files, expiry, immutable attempts and publish visibility</li>
+<li><strong>Remaining check</strong> Confirm file limits in staging.</li>
+</ul>
+<h2 id="f13-project-library">F13 Project library</h2>
+<p>Admin manages templates. Pin the selected version for new projects.</p>
+<ul>
+<li><strong>Entry</strong> /admin/project-library</li>
+<li><strong>Implementation</strong> projects/service</li>
+<li><strong>Prior development evidence</strong> Independent projects reuse pinned template versions</li>
+<li><strong>Remaining check</strong> Review reusable templates.</li>
+</ul>
+<h2 id="f14-project-workspace">F14 Project workspace</h2>
+<p>Members update milestones and blockers. Deny outsiders.</p>
+<ul>
+<li><strong>Entry</strong> /intern/projects/[id], /mentor/projects</li>
+<li><strong>Implementation</strong> projects/service</li>
+<li><strong>Prior development evidence</strong> Membership isolation, milestone state and blocker resolution</li>
+<li><strong>Remaining check</strong> Test with intended team sizes.</li>
+</ul>
+<h2 id="f15-project-review">F15 Project review</h2>
+<p>Team submits a revision. Assigned reviewer preserves earlier reviews.</p>
+<ul>
+<li><strong>Entry</strong> /intern/projects/[id]/submissions, /mentor/projects/[id]/review</li>
+<li><strong>Implementation</strong> projects/service, files/private-work</li>
+<li><strong>Prior development evidence</strong> Signed ZIP, scoped reviewer, revision history and individual feedback</li>
+<li><strong>Remaining check</strong> Confirm hosted ZIP scanning.</li>
+</ul>
+<h2 id="f16-attendance">F16 Attendance</h2>
+<p>Intern requests leave or correction. Staff review using the batch calendar.</p>
+<ul>
+<li><strong>Entry</strong> /intern/attendance, /mentor/attendance</li>
+<li><strong>Implementation</strong> daily/attendance</li>
+<li><strong>Prior development evidence</strong> Local time cutoffs, duplicate check-in, leave, corrections and replay</li>
+<li><strong>Remaining check</strong> Enable and observe cutoff scheduler.</li>
+</ul>
+<h2 id="f17-assessments">F17 Assessments</h2>
+<p>Intern attempts a fixed paper. Reject late edits. Reviewer publishes results.</p>
+<ul>
+<li><strong>Entry</strong> /intern/assessments, /mentor/assessments</li>
+<li><strong>Implementation</strong> assessments/service</li>
+<li><strong>Prior development evidence</strong> Autosave, fixed deadline, scoring, scoped PDF and published grades</li>
+<li><strong>Remaining check</strong> Enable and observe expiry scheduler.</li>
+</ul>
+<h2 id="f18-performance">F18 Performance</h2>
+<p>Mentor provides feedback. Intern sees published results only.</p>
+<ul>
+<li><strong>Entry</strong> /intern/performance, /mentor/performance</li>
+<li><strong>Implementation</strong> closure/performance</li>
+<li><strong>Prior development evidence</strong> Weighted evidence, private feedback, publication and immutable snapshots</li>
+<li><strong>Remaining check</strong> Approve course-specific weights.</li>
+</ul>
+<h2 id="f19-communications">F19 Communications</h2>
+<p>Staff target recipients. Apply preferences and deduplicate delivery.</p>
+<ul>
+<li><strong>Entry</strong> /notifications, /intern/notifications, /admin/announcements</li>
+<li><strong>Implementation</strong> closure/communications, notifications/outbox</li>
+<li><strong>Prior development evidence</strong> Scoped announcements, scanned attachments, lesson release and deadline reminders, preferences and replay</li>
+<li><strong>Remaining check</strong> Schedule delivery and verify staged Reloop inbox receipt.</li>
+</ul>
+<h2 id="f20-documents">F20 Documents</h2>
+<p>Admin issues or revokes a document. Check recipient before download.</p>
+<ul>
+<li><strong>Entry</strong> /admin/documents, /intern/documents</li>
+<li><strong>Implementation</strong> closure/documents</li>
+<li><strong>Prior development evidence</strong> Real generated PDF, download scope, revocation and replacement</li>
+<li><strong>Remaining check</strong> Validate approved letter language and privacy choices.</li>
+</ul>
+<h2 id="f21-completion">F21 Completion</h2>
+<p>Mentor recommends and admin decides. Preserve the decision and hiring history.</p>
+<ul>
+<li><strong>Entry</strong> /mentor/completion, /admin/completion, /intern/completion</li>
+<li><strong>Implementation</strong> closure/service</li>
+<li><strong>Prior development evidence</strong> Eligibility, extension, approved completion, hiring outcomes and same-profile re-enrollment</li>
+<li><strong>Remaining check</strong> Stakeholder UAT.</li>
+</ul>
+<h2 id="f22-management">F22 Management</h2>
+<p>Management reads aggregates without acquiring operational write permissions.</p>
+<ul>
+<li><strong>Entry</strong> /management, /management/batches</li>
+<li><strong>Implementation</strong> closure/reports, admissions/reports</li>
+<li><strong>Prior development evidence</strong> Cohort totals, scoped metrics and read-only role</li>
+<li><strong>Remaining check</strong> Review dashboard definitions and filters with stakeholders.</li>
+</ul>
+<h2 id="f23-reporting">F23 Reporting</h2>
+<p>Staff filter within scope. Reconcile exported rows with preview and escape spreadsheet formulas.</p>
+<ul>
+<li><strong>Entry</strong> /admin/reports, /mentor/reports, /management/reports</li>
+<li><strong>Implementation</strong> closure/reports, workspace-reports</li>
+<li><strong>Prior development evidence</strong> Preview/export reconciliation, formula escaping and export auditing</li>
+<li><strong>Remaining check</strong> Validate expected export sizes and formats.</li>
+</ul>
+<h2 id="f24-security-and-maintenance">F24 Security and maintenance</h2>
+<p>Operator checks readiness. Reject unauthenticated job calls and isolate unsafe files.</p>
+<ul>
+<li><strong>Entry</strong> /api/health, /api/jobs/*, /admin/audit</li>
+<li><strong>Implementation</strong> auth/server, files/scan, src/app/api/jobs</li>
+<li><strong>Prior development evidence</strong> Local role denial and upload checks, dependency audit, job authorization, readiness probe, quarantine inspection and isolated restore</li>
+<li><strong>Remaining check</strong> Hosted hardening, monitoring and load validation.</li>
+</ul>
+</html>

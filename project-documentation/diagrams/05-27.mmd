@@ -1,0 +1,10 @@
+flowchart TD
+A[Template and eligible enrollment] --> B{Active issuance already exists?}
+B -->|Yes| C[Return current issued record]
+B -->|No| D[Generate PDF, store object and issue snapshot]
+D --> C
+C --> E{Authorized and not revoked?}
+E -->|Yes| F[Private expiring download]
+E -->|No| G[Deny download]
+C --> H[Explicit revoke]
+H -->|Checked replacement| D

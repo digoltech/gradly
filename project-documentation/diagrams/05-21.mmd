@@ -1,0 +1,10 @@
+flowchart TD
+A[Start or resume] --> B[Fixed server deadline]
+B --> C[Versioned answers and autosave]
+C -->|Stale version| D[Refresh current saved answers]
+D --> C
+C --> E{Submit or expiry?}
+E -->|Keep editing before deadline| C
+E -->|Confirm or expired| F[Finalize previously saved answers]
+F --> G[Read-only attempt]
+C -->|Back or reload| A

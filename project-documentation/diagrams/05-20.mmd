@@ -1,0 +1,12 @@
+flowchart TD
+N0["Assessment draft"]
+N1["Validate questions, timing and roster"]
+N2["Publish pinned blueprint and allocate"]
+N3["Intern assessment list"]
+N0 --> N1
+N1 --> N2
+N2 --> N3
+N1 -->|Invalid or unavailable| R["Correct fields, scope or dependency"]
+R --> N0
+N0 -->|Back or Cancel before action| X["Return without submitting"]
+N3 -->|Back or refresh| Y["Saved state remains; reload current record"]

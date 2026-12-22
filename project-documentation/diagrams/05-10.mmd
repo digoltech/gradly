@@ -1,0 +1,9 @@
+flowchart TD
+A[Profile and enrollment history] --> B{Ongoing and permitted staff change?}
+B -->|Closed or denied| C[Read-only]
+B -->|Yes| D{Eligible same-course transfer?}
+D -->|No| A
+D -->|Yes| E[Save target batch and history]
+E --> F[Reset acknowledgement]
+F --> A
+A -->|Back| G[Navigation only]

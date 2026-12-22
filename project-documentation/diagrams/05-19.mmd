@@ -1,0 +1,9 @@
+flowchart TD
+A[Leave or correction request] --> B{Valid dates and no duplicate?}
+B -->|No| A
+B -->|Yes| C[Pending review]
+C --> D{Staff decision}
+D -->|Reject| E[Resolution and notification]
+D -->|Approve| F[Mark scheduled days with audit]
+G[Protected finalizer] --> H[Fill eligible missing rows only]
+C -->|Back| I[Pending stays pending]

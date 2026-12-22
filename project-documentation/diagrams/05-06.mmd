@@ -1,0 +1,9 @@
+flowchart TD
+A[Own editable application] --> B[Current data step]
+B --> C{Save valid?}
+C -->|No| B
+C -->|Yes| D[Persist step and advance]
+D -->|Previous saved step| B
+D --> E[Step 5 review]
+E -->|Edit before submission| B
+B -->|Back without save| F[Only earlier saved data remains]

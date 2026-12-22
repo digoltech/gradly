@@ -1,0 +1,9 @@
+flowchart TD
+A[Pending revision review] --> B{Decision}
+B -->|Revision| C[Applicant edits and resubmits]
+C --> A
+B -->|Reject| D[Recorded rejection]
+B -->|Approve| E{Batch, capacity and evidence valid?}
+E -->|No| A
+E -->|Yes| F[Profile and enrollment transaction]
+A -->|Cancel before action| G[Keep pending]

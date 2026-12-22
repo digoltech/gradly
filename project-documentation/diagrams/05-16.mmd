@@ -1,0 +1,12 @@
+flowchart TD
+N0["Assigned member project"]
+N1["Check work window and ownership"]
+N2["Save updates, blockers and milestones"]
+N3["Validate evidence and submit immutable attempt"]
+N0 --> N1
+N1 --> N2
+N2 --> N3
+N1 -->|Invalid or unavailable| R["Correct fields, scope or dependency"]
+R --> N0
+N0 -->|Back or Cancel before action| X["Return without submitting"]
+N3 -->|Back or refresh| Y["Saved state remains; reload current record"]

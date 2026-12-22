@@ -1,0 +1,9 @@
+flowchart TD
+A[Step 5 review] --> B{Consent, fields and clean resume valid?}
+B -->|No| C[Return to fields or scan]
+C --> A
+B -->|Yes| D[Immutable revision and pending]
+D --> E{Staff outcome}
+E -->|Revision requested| C
+E -->|Approve or reject| F[Saved final decision]
+D -->|Back or repeated submit| G[Pending stays locked]

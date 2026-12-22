@@ -1,0 +1,12 @@
+flowchart TD
+N0["Catalogue or admin editor"]
+N1["Validate course and batch rules"]
+N2["Save draft or publish version"]
+N3["Available admission options"]
+N0 --> N1
+N1 --> N2
+N2 --> N3
+N1 -->|Invalid or unavailable| R["Correct fields, scope or dependency"]
+R --> N0
+N0 -->|Back or Cancel before action| X["Return without submitting"]
+N3 -->|Back or refresh| Y["Saved state remains; reload current record"]

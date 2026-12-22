@@ -1,0 +1,7 @@
+flowchart TD
+A[Select allowed PDF] --> B[Upload grant and private PUT]
+B --> C{Scan clean?}
+C -->|No or unavailable| D[Submission blocked]
+D -->|Retry scan| C
+C -->|Yes| E[Clean resume for review]
+B -->|Leave page| F[Stored object is not undone]

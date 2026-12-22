@@ -1,0 +1,8 @@
+flowchart TD
+A[Account form] --> B{Active and verified?}
+B -->|No| C[Verify email or recover account]
+C --> A
+B -->|Yes and valid credentials| D[Session and allowed next page]
+D --> E[Scoped workspace]
+E -->|Logout| A
+A -->|Back before submit| F[Unsent changes discarded]

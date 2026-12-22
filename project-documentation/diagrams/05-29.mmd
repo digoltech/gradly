@@ -1,0 +1,9 @@
+flowchart TD
+A[Scoped report filters] --> B[Open export dialog]
+B --> C{Scope count and row limit valid?}
+C -->|No| D[Refresh report and correct selection]
+D --> B
+C -->|Yes| E[Busy export blocks dismissal]
+E --> F[Download, close and refresh]
+B -->|Idle Cancel, Escape or backdrop| A
+E -->|Failure| B

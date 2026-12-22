@@ -1,0 +1,9 @@
+flowchart TD
+A[Ongoing enrollment] --> B[Reflection and current mentor recommendation]
+B --> C{Admin decision valid?}
+C -->|Evidence blockers| D[Resolve source work or recommendation]
+D --> B
+C -->|Valid extension| E[New permitted dates]
+E --> A
+C -->|Terminal decision| F[Closed enrollment and scorecard if required]
+F --> G[Eligible document and hiring flows]

@@ -1,0 +1,8 @@
+flowchart TD
+A[Latest submitted project attempt] --> B[Assigned reviewer draft]
+B --> C{Publish validated outcome}
+C -->|Revision deadline| D[Member work and new submission]
+D --> A
+C -->|Complete| E[Published individual feedback]
+E --> F[Optional checked archive]
+B -->|Back before publication| G[Draft notes remain private]

@@ -1,0 +1,12 @@
+flowchart TD
+N0["Own learning overview"]
+N1["Check release and resource scope"]
+N2["Read lesson and mark completion"]
+N3["Persist progress and next lesson"]
+N0 --> N1
+N1 --> N2
+N2 --> N3
+N1 -->|Invalid or unavailable| R["Correct fields, scope or dependency"]
+R --> N0
+N0 -->|Back or Cancel before action| X["Return without submitting"]
+N3 -->|Back or refresh| Y["Saved state remains; reload current record"]

@@ -1,0 +1,9 @@
+flowchart TD
+A[Own attendance today] --> B{Policy, dates and leave eligible?}
+B -->|No| C[Unavailable or request correction]
+B -->|Yes| D{Open and before cutoff?}
+D -->|No| C
+D -->|Yes| E[Present, late or pending check-in]
+E --> F{Checkout enabled and before end?}
+F -->|Yes| G[Save checkout once]
+F -->|No or Back| H[Existing check-in remains]

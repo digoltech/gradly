@@ -1,0 +1,11 @@
+flowchart TD
+A[Scoped announcement editor] --> B{Draft, scheduled or immediate?}
+B -->|Draft| C[Saved unpublished]
+B -->|Scheduled| D[Protected publication job]
+B -->|Immediate| E[Resolve eligible recipient preferences]
+D --> E
+E --> F[Notifications and deduplicated outbox]
+F --> G{Delivery succeeds?}
+G -->|No| H[Record failed attempt and retry]
+H --> G
+G -->|Yes| I[Record delivery]

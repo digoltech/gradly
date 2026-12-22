@@ -1,0 +1,9 @@
+flowchart TD
+A[Allocated draft work] --> B{Deadline, attempts and clean files valid?}
+B -->|No| A
+B -->|Yes| C[Immutable submission]
+C --> D[Staff draft review]
+D --> E{Publish outcome}
+E -->|Revision with available attempt and deadline| A
+E -->|Accept| F[Final published feedback]
+D -->|Back before publish| G[Review remains private]

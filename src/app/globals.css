@@ -1011,3 +1011,44 @@ a.priority-item:hover { transform: translateX(2px); }
 .curriculum-add { border: 1px dashed var(--border); color: var(--primary); }
 .curriculum-add[aria-current="page"] { border-style: solid; border-color: var(--brand-blue); }
 .curriculum-lesson:focus-visible, .curriculum-add:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Phase 4.4 mentor and review work */
+.review-pager { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.review-pager > p { text-align: center; }
+.review-layout { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 1280px) { .review-layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .review-panel { position: sticky; top: 88px; max-height: calc(100dvh - 112px); overflow-y: auto; border-radius: var(--radius-card); } }
+.review-panel { display: grid; gap: 16px; min-width: 0; }
+.review-file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-control); background: var(--muted); }
+.review-file > :nth-child(2) { flex: 1 1 10rem; }
+.review-rubric { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.review-rubric > summary { cursor: pointer; font-size: .875rem; font-weight: 600; }
+.review-rubric > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+.review-publish { padding-top: 12px; border-top: 1px solid var(--border); }
+.attendance-ops { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1024px) { .attendance-ops { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+.today-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 4px; }
+.today-counts dt { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.today-counts dd { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.request-queue { display: grid; gap: 12px; }
+.request-item { display: grid; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+:root { --heat-late: #D97706; }
+.dark { --heat-late: #FBBF24; }
+.heatmap-scroll { position: relative; overflow-x: auto; border-radius: var(--radius-control); }
+.heatmap-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.heatmap { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: .75rem; }
+.heatmap thead th { min-width: 18px; padding-bottom: 4px; white-space: nowrap; color: var(--muted-foreground); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.heatmap thead th[data-off] { opacity: .55; }
+.heatmap thead th[data-current] { color: var(--foreground); font-weight: 800; }
+.heatmap tbody th { position: sticky; left: 0; z-index: 1; max-width: 160px; padding-right: 10px; overflow: hidden; background: var(--card); font-size: .8125rem; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.heatmap td { height: 22px; min-width: 18px; border-radius: 4px; }
+:is(.heatmap td, .heatmap-legend span)[data-status="present"] { background: var(--success); }
+:is(.heatmap td, .heatmap-legend span)[data-status="late"] { background: var(--heat-late); }
+:is(.heatmap td, .heatmap-legend span)[data-status="absent"] { background: var(--error); }
+:is(.heatmap td, .heatmap-legend span)[data-status="leave"] { background: var(--information); }
+:is(.heatmap td, .heatmap-legend span)[data-status="pending"] { background: var(--warning-surface); box-shadow: inset 0 0 0 2px var(--heat-late); }
+:is(.heatmap td, .heatmap-legend span)[data-status="none"] { background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+:is(.heatmap td, .heatmap-legend span)[data-status="off"] { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent); }
+@media (max-width: 639px) { .heatmap { border-spacing: 2px; } .heatmap [data-older] { display: none; } .heatmap tbody th { max-width: 84px; padding-right: 6px; font-size: .75rem; } .heatmap td, .heatmap thead th { min-width: 14px; } .heatmap thead th { font-size: .625rem; } }
+.heatmap-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .75rem; color: var(--muted-foreground); }
+.heatmap-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.heatmap-legend span { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }

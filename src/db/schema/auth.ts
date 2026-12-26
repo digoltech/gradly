@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { bigint, boolean, check, index, integer, pgEnum, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 const date = (name: string) => timestamp(name, { withTimezone: true });
@@ -75,3 +75,14 @@ export const rateLimit = pgTable("auth_rate_limits", {
   count: bigint("count", { mode: "number" }).notNull(),
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
+
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+}));
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, { fields: [session.userId], references: [user.id] }),
+}));
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, { fields: [account.userId], references: [user.id] }),
+}));

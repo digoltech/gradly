@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import {
   applications, applicationState, batches, batchState, courses, enrollmentState, enrollments,
   inquiries, inquiryState, internProfiles, programState, user,
@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/dates";
 import type { TableColumn, TableRecord, TableSort } from "@/lib/table-data";
 import { day, id, localDay } from "./rules";
 
-type Database = GradlyDb | GradlyTransaction;
+type Database = GradmyDb | GradmyTransaction;
 const column = (key: string, label: string, status = false): TableColumn => ({ key, label, status });
 const report = (title: string, sort: TableSort, columns: TableColumn[]) => ({ title, sort, columns });
 

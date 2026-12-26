@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PlusIcon as Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { and, asc, eq } from "drizzle-orm";
 import { TableControls, TableSearch } from "@/components/table-controls";
+import { ChipFilter } from "@/components/chip-filter";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -69,11 +70,19 @@ export async function AdmissionReportPage({ section, query, management = false, 
   const create = section === "courses" ? "course" : section === "batches" ? "batch" : section === "inquiries" ? "inquiry" : undefined;
   const columns = management ? definition.columns.filter(field => field.key !== "degree") : definition.columns;
   const pending = section === "applications" ? rows.filter(row => row.cells.status === "pending") : [];
+  const chipHref = (status: string) => {
+    const next = new URLSearchParams(Object.entries(filters).flatMap(([name, value]) => value && name !== "status" ? [[name, value]] : []));
+    if (status) next.set("status", status);
+    const text = next.toString();
+    return text ? `${pathname}?${text}` : pathname;
+  };
   return <>
-    <PageHeader title={definition.title}
-      actions={create && <Button variant="glass" asChild><Link href={`${pathname}/new`}><Plus size={17} aria-hidden="true" />New {create}</Link></Button>} />
+    <PageHeader title={definition.title} context={[management ? "Read-only directory" : `${totalCount.toLocaleString("en-IN")} total`]}
+      actions={create && <Button asChild><Link href={`${pathname}/new`}><Plus size={17} aria-hidden="true" />New {create}</Link></Button>} />
 
-    <DataTable key={`records-${queryKey}`} title={definition.title} columns={columns} rows={rows.map(row => management ? { id: row.id, cells: { name: row.cells.name, code: row.cells.code, college: row.cells.college, year: row.cells.year } } : { ...row, href: `${pathname}/${row.id}` })}
+    {!management && <ChipFilter label={`Filter ${definition.title.toLowerCase()} by status`}
+      options={[{ label: "All", href: chipHref(""), active: !filters.status }, ...statusOptions.map(option => ({ label: option.label, href: chipHref(option.value), active: filters.status === option.value }))]} />}
+    <DataTable key={`records-${queryKey}`} selectable={!management} mobileCards={management} title={definition.title} columns={columns} rows={rows.map(row => management ? { id: row.id, cells: { name: row.cells.name, code: row.cells.code, college: row.cells.college, year: row.cells.year } } : { ...row, href: `${pathname}/${row.id}` })}
       controls={<form key={`filters-${params.toString()}`} method="get" action={pathname} className="table-controls-form">
       <TableControls search={<TableSearch name="q" defaultValue={filters.q} label={`Search ${definition.title.toLowerCase()}`} />}>
         {showCourse && <Select name="course" label="Course" value={filters.course} options={[any, ...courseList]} />}
@@ -90,7 +99,7 @@ export async function AdmissionReportPage({ section, query, management = false, 
         {section === "interns" && <><Text name="college" label="College" value={filters.college} /><Text name="year" label="Graduation year" value={filters.year} /></>}
       <input type="hidden" name="sort" value={sort.key} /><input type="hidden" name="dir" value={sort.direction} />
       <div className="table-filter-actions">
-        <Button variant="glass" type="submit">Apply filters</Button>
+        <Button variant="secondary" type="submit">Apply filters</Button>
         {activeFilters.length > 0 && <Button variant="ghost" asChild><Link href={pathname}>Clear filters</Link></Button>}
       </div>
       </TableControls>

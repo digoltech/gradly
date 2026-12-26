@@ -6,6 +6,11 @@ import { batches,enrollments,internProfiles,projectActivity,projectAttempts,proj
 import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { ProgressBar } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
+import { SignatureCard } from "@/components/signature-card";
+import { StatusBadge } from "@/components/status-badge";
 import { inputClass } from "@/components/ui/field";
 import { requireWorkspace } from "@/modules/auth/server";
 import { AdmissionForm } from "@/modules/admissions/form";
@@ -48,9 +53,14 @@ export async function ProjectIndex({role,selected,batchId,status,issue,create=fa
       .leftJoin(projectMilestones,eq(projectMilestones.projectId,projects.id))
       .where(and(eq(projectMembers.enrollmentId,choice.id),inArray(projects.state,["assigned","in_progress","submitted","revision_requested","completed","archived"])))
       .groupBy(projects.id).orderBy(asc(projects.dueOn),asc(projects.id)).limit(100);
-    return <><PageHeader title="Projects" description={choice.label}/>{picker}
-      <ProjectTable key={choice.id} list={list} context={choice.label} link={id => `/intern/projects/${id}?enrollment=${choice.id}`}
-        empty="No projects have been assigned to this enrollment." />
+    return <><PageHeader title="Projects" context={[choice.label]}/>{picker}
+      {list.length?<ul className="task-grid">{list.map(({project,done,total})=><li key={project.id}>
+        <Link href={`/intern/projects/${project.id}?enrollment=${choice.id}`} className="task-card" data-overdue={project.state==="revision_requested"}>
+          <span className="flex items-start justify-between gap-3"><span className="font-semibold">{project.title}</span><StatusBadge status={format(project.state)}/></span>
+          <span className="text-sm text-muted-foreground">Due {project.revisionDueOn??project.dueOn} · {done} of {total} milestones</span>
+          <ProgressBar value={done} max={total} label={`${project.title} milestones`}/>
+        </Link></li>)}</ul>
+        :<EmptyState title="No projects yet" description="Projects your mentor assigns to this enrollment show up here."/>}
     </>;
   }
 
@@ -209,47 +219,78 @@ export async function ProjectDetail({projectId,role,selected,area="overview"}:{p
   }
 
   const done=milestones.filter(item=>item.state==="completed").length;
-  return <><PageHeader title={project.title} description={format(project.state)+" · Due "+(project.revisionDueOn??project.dueOn)}/>
-    <nav aria-label="Project pages" className="flex flex-wrap gap-4">
-      <Link className="text-primary underline" href={home+query}>All projects</Link>
-      {project.state!=="draft"&&<Link className="text-primary underline" href={path+(role?"/review":"/submissions")+query}>{role?"Review submissions":"Submissions and feedback"}</Link>}
-    </nav>
-    <Panel><h2 className="font-semibold">{template.name} · Version {template.version}</h2>
-      <SafeMarkdown body={template.description+"\n\n"+template.goals}/><SafeMarkdown body={project.instructions}/>
-      <p>{template.stack} · {template.category} · {template.difficulty}</p>
-      {template.references&&<SafeMarkdown body={template.references}/>}
-    </Panel>
-    <Panel><h2 className="font-semibold">Project team</h2>{members.map(member=><p key={member.id}>{member.name} · {member.responsibility}</p>)}</Panel>
-    <Panel><h2 className="font-semibold">Milestones</h2><p>{done} of {milestones.length} milestones complete</p>
-      {milestones.map(item=><div key={item.id} className="grid gap-2 border-t border-border pt-3">
-        <h3 className="font-medium">{item.title}</h3><p className="capitalize">{format(item.state)} · Due {item.dueOn}{item.dueOn<today&&item.state!=="completed"?" · Overdue":""}</p>
-        {item.ownerId&&<p>Owner · {members.find(x=>x.id===item.ownerId)?.name}</p>}
-        {(staffEdits||(canWrite&&(!item.ownerId||item.ownerId===enrollmentId)))&&<AdmissionForm action={projectAction} label="Save milestone">
-          <Meta intent="milestone" fields={{projectId,milestoneId:item.id,batchId:role?project.batchId:""}}/>
-          <Select name="state" label="Milestone status" value={item.state} options={states} required/>
-          {role&&<><Text name="dueOn" label="Milestone due date" type="date" value={item.dueOn} required/>
-            <Select name="ownerId" label="Milestone owner" value={item.ownerId??""} options={[{value:"",label:"Entire team"},...members.map(x=>({value:x.id,label:x.name}))]}/></>}
+  const percent=milestones.length?Math.round(done/milestones.length*100):0;
+  const nextMilestone=milestones.find(item=>item.state!=="completed");
+  return <><PageHeader title={project.title} breadcrumbs={[{label:"Projects",href:home+query},{label:project.title}]}
+    context={[template.name,`Due ${project.revisionDueOn??project.dueOn}`]} actions={<StatusBadge status={format(project.state)}/>}/>
+    {project.state!=="draft"&&<nav aria-label="Project pages" className="tool-links">
+      <Link href={path+query} aria-current="page">Overview</Link>
+      <Link href={path+(role?"/review":"/submissions")+query}>{role?"Review submissions":"Submissions and feedback"}</Link>
+    </nav>}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <SignatureCard tone="carbon" eyebrow="Project progress" value={`${percent}%`}
+        meta={nextMilestone?`Next: ${nextMilestone.title} · due ${nextMilestone.dueOn}`:milestones.length?"All milestones complete":"No milestones yet"}
+        progress={{value:done,max:milestones.length,label:"Milestones complete"}}/>
+      <SectionCard title="Team" headingLevel={2}>
+        <ul className="grid gap-3">{members.map(member=><li key={member.id} className="flex items-center gap-3">
+          <span className="workspace-avatar" aria-hidden="true">{member.name.split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span>
+          <span className="grid min-w-0"><span className="truncate font-semibold">{member.name}</span><span className="truncate text-sm text-muted-foreground">{member.responsibility||"Team member"}</span></span>
+        </li>)}</ul>
+      </SectionCard>
+    </div>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-4">
+        <SectionCard title="Milestones" description={`${done} of ${milestones.length} complete`} headingLevel={2}>
+          {milestones.length?<ol className="milestone-list">{milestones.map(item=>{
+            const late=item.dueOn<today&&item.state!=="completed";
+            const editable=staffEdits||(canWrite&&(!item.ownerId||item.ownerId===enrollmentId));
+            return <li key={item.id} data-state={item.state}>
+              <span className="milestone-dot" aria-hidden="true"/>
+              <div className="grid min-w-0 gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{item.title}</h3><StatusBadge status={late?"overdue":format(item.state)}/></div>
+                <p className="text-sm text-muted-foreground">Due {item.dueOn}{item.ownerId?` · ${members.find(x=>x.id===item.ownerId)?.name}`:" · Whole team"}</p>
+                {editable&&<details className="milestone-edit"><summary>Update status</summary>
+                  <AdmissionForm action={projectAction} label="Save milestone" bare>
+                    <Meta intent="milestone" fields={{projectId,milestoneId:item.id,batchId:role?project.batchId:""}}/>
+                    <Select name="state" label="Milestone status" value={item.state} options={states} required/>
+                    {role&&<><Text name="dueOn" label="Milestone due date" type="date" value={item.dueOn} required/>
+                      <Select name="ownerId" label="Milestone owner" value={item.ownerId??""} options={[{value:"",label:"Entire team"},...members.map(x=>({value:x.id,label:x.name}))]}/></>}
+                  </AdmissionForm>
+                </details>}
+              </div>
+            </li>;})}</ol>:<p className="text-sm text-muted-foreground">No milestones yet.</p>}
+        </SectionCard>
+        <SectionCard title="Brief" description={`${template.stack} · ${template.category} · ${template.difficulty}`} headingLevel={2}>
+          <SafeMarkdown body={template.description+"\n\n"+template.goals}/><SafeMarkdown body={project.instructions}/>
+          {template.references&&<SafeMarkdown body={template.references}/>}
+        </SectionCard>
+      </div>
+      <div className="grid gap-4">
+        {role&&["draft","completed"].includes(project.state)&&<AdmissionForm action={projectAction} label={project.state==="draft"?"Assign project":"Archive project"}>
+          <Meta intent="visibility" fields={{...reviewFields,publish:project.state==="draft"?"on":""}}/>
         </AdmissionForm>}
-      </div>)}
-    </Panel>
-    {role&&["draft","completed"].includes(project.state)&&<AdmissionForm action={projectAction} label={project.state==="draft"?"Assign project":"Archive project"}>
-      <Meta intent="visibility" fields={{...reviewFields,publish:project.state==="draft"?"on":""}}/>
-    </AdmissionForm>}
-    {canWrite&&<AdmissionForm action={projectAction} label="Post update"><Meta intent="update" fields={{projectId}}/>
-      <Select name="kind" label="Activity type" value="update" options={options(["update","blocker"])} required/>
-      <Text name="body" label="Progress or blocker" area required/><Text name="link" label="Reference link" type="url"/>
-    </AdmissionForm>}
-    {role&&!["draft","archived"].includes(project.state)&&<AdmissionForm action={projectAction} label="Post mentor comment">
-      <Meta intent="mentor-activity" fields={reviewFields}/><Text name="body" label="Mentor comment" area required/>
-    </AdmissionForm>}
-    <h2 className="text-xl font-semibold">Activity</h2>
-    {events.length?events.map(({event,author})=><Panel key={event.id}>
-      <p className="font-medium capitalize">{event.kind} · {author}</p><p className="whitespace-pre-wrap">{event.body}</p>
-      {event.link&&<a className="break-all text-primary underline" href={event.link} target="_blank" rel="noreferrer">Open reference</a>}
-      {event.resolution&&<p>Resolved · {event.resolution}</p>}
-      {role&&project.state!=="archived"&&event.kind==="blocker"&&!event.resolvedAt&&<AdmissionForm action={projectAction} label="Resolve blocker">
-        <Meta intent="mentor-activity" fields={{...reviewFields,blockerId:event.id}}/><Text name="body" label="Resolution" required/>
-      </AdmissionForm>}
-    </Panel>):<p>No activity yet.</p>}
+        {canWrite&&<AdmissionForm action={projectAction} label="Post update"><Meta intent="update" fields={{projectId}}/>
+          <h2 className="text-lg font-semibold">Post an update</h2>
+          <Select name="kind" label="Activity type" value="update" options={options(["update","blocker"])} required/>
+          <Text name="body" label="Progress or blocker" area required/><Text name="link" label="Reference link" type="url"/>
+        </AdmissionForm>}
+        {role&&!["draft","archived"].includes(project.state)&&<AdmissionForm action={projectAction} label="Post mentor comment">
+          <Meta intent="mentor-activity" fields={reviewFields}/><Text name="body" label="Mentor comment" area required/>
+        </AdmissionForm>}
+        <SectionCard title="Activity" headingLevel={2}>
+          {events.length?<ol className="activity-feed">{events.map(({event,author})=><li key={event.id} data-kind={event.kind}>
+            <div className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">{author}</span>
+              <StatusBadge status={event.kind==="blocker"?(event.resolvedAt?"resolved":"blocked"):event.kind} />
+              <span className="text-xs text-muted-foreground">{event.createdAt.toISOString().slice(0,10)}</span></div>
+            <p className="whitespace-pre-wrap text-sm">{event.body}</p>
+            {event.link&&<a className="break-all text-sm font-semibold text-primary hover:underline" href={event.link} target="_blank" rel="noreferrer">Open reference<span className="sr-only"> (opens in a new tab)</span></a>}
+            {event.resolution&&<p className="text-sm text-muted-foreground">Resolved · {event.resolution}</p>}
+            {role&&project.state!=="archived"&&event.kind==="blocker"&&!event.resolvedAt&&<AdmissionForm action={projectAction} label="Resolve blocker" bare>
+              <Meta intent="mentor-activity" fields={{...reviewFields,blockerId:event.id}}/><Text name="body" label="Resolution" required/>
+            </AdmissionForm>}
+          </li>)}</ol>:<p className="text-sm text-muted-foreground">No activity yet.</p>}
+        </SectionCard>
+      </div>
+    </div>
   </>;
 }

@@ -1,15 +1,21 @@
 "use client";
+import { UploadSimpleIcon } from "@phosphor-icons/react/dist/ssr/UploadSimple";
 import { startTransition,useActionState,useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { Result } from "./actions";
 
-export function AdmissionForm({action,children,label="Save",id,bare=false,variant,className}:{id?:string;action:(old:Result|null,data:FormData)=>Promise<Result>;children:React.ReactNode;label?:string;
-  /** Render without the card surface, e.g. inside a signature card. */bare?:boolean;variant?:"primary"|"outline"|"carbon"|"lime"|"secondary"|"danger";className?:string}){
+export function AdmissionForm({action,children,label="Save",id,bare=false,variant,className,actions,hideSubmit=false}:{id?:string;action:(old:Result|null,data:FormData)=>Promise<Result>;children:React.ReactNode;label?:string;
+  /** Render without the card surface, e.g. inside a signature card. */bare?:boolean;variant?:"primary"|"outline"|"carbon"|"lime"|"secondary"|"danger";className?:string;
+  /** Extra submit buttons beside the default one; the clicked button's name/value is sent. */actions?:React.ReactNode;
+  /** Hide the default submit button, e.g. when a ConfirmDialog submits the form. */hideSubmit?:boolean}){
   const router=useRouter();
   const [state,send,pending]=useActionState(action,null);
   useEffect(()=>{
-    if(state?.success&&state.next){router.push(state.next);router.refresh();}
+    if(state?.success&&state.next){
+      if(state.next===window.location.pathname+window.location.search)router.refresh();
+      else router.push(state.next);
+    }
   },[router,state]);
   return <form id={id} className={className??(bare?"grid gap-3":"section-card")} onSubmit={event=>{
     event.preventDefault();
@@ -18,7 +24,7 @@ export function AdmissionForm({action,children,label="Save",id,bare=false,varian
     startTransition(()=>send(data));
   }}>
     <fieldset disabled={pending} className="grid min-w-0 gap-4">{children}
-      <div><Button type="submit" variant={variant} className={bare?"w-full sm:w-auto":undefined} aria-busy={pending}>{pending?"Saving…":label}</Button></div>
+      {!hideSubmit&&<div className={actions?"flex flex-wrap gap-2":undefined}><Button type="submit" variant={variant} className={bare&&!actions?"w-full sm:w-auto":undefined} aria-busy={pending}>{pending?"Saving…":label}</Button>{actions}</div>}
     </fieldset>
     {state&&<p role={state.success?"status":"alert"} className={`whitespace-pre-wrap break-words text-sm font-medium ${bare?"":state.success?"text-success":"text-destructive"}`}>{state.message}</p>}
   </form>;
@@ -56,10 +62,13 @@ export function ResumeControls({applicationId,pendingId}:{applicationId:string;p
     }catch(error){setMessage(error instanceof Error?error.message:"Upload failed.");}
     finally{setBusy(false);}
   }
-  return <section className="surface grid gap-3 p-5 sm:p-7">
-    <h2 className="text-xl font-semibold">Resume</h2>
-    <label htmlFor="resume" className="text-sm">PDF, up to 10 MB</label>
-    <input id="resume" className="w-full min-w-0 max-w-full" type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0])}/>
+  return <section className="grid gap-3" aria-labelledby="resume-heading">
+    <h2 id="resume-heading" className="text-lg font-semibold">Resume</h2>
+    <label htmlFor="resume" className="file-drop">
+      <UploadSimpleIcon size={24} aria-hidden="true" className="shrink-0 text-primary"/>
+      <span className="grid min-w-0 gap-0.5"><span className="truncate font-semibold">{file?file.name:"Drop your resume or browse"}</span><span className="text-xs text-muted-foreground">PDF, up to 10 MB</span></span>
+      <input id="resume" className="file-drop-input" type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0])}/>
+    </label>
     <div className="flex flex-wrap gap-2"><Button onClick={()=>void run(true)} disabled={!file||busy}>Upload and scan</Button>
     {last&&<Button variant="outline" onClick={()=>void run(false)} disabled={busy}>Retry scan</Button>}</div>
     {message&&<p role="status" className="text-sm">{message}</p>}

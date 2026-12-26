@@ -1,12 +1,12 @@
-# Gradly | UI/UX implementation guidelines
+# Gradmy | UI/UX implementation guidelines
 
-**Version:** 1.0 · **Brand:** Gradly — Learn. Build. Evolve. · **Style:** Minimal Bento Workspace
+**Version:** 1.0 · **Brand:** Gradmy — Learn. Build. Evolve. · **Style:** Minimal Bento Workspace
 
 ## 1. Visual source of truth
 
-Read `references/Gradly_Brand_Kit.pdf` and `references/Gradly_UI_Example_Kit.pdf` before designing any page. Inspect `references/Gradly_Dashboard_Preview.png` and `references/Gradly_UI_Preview.png`. Use the actual assets in `references/assets/`: `design-tokens.json`, `gradly-theme.css`, SVG logo variants and integration README. The screenshots are static concepts with fictional data, not final page dimensions. Extend their visual language to every screen in `project_features.md`; do not copy unrelated BrightPath branding or generate a generic admin template.
+Read `references/Gradmy_Brand_Kit.pdf` and `references/Gradmy_UI_Example_Kit.pdf` before designing any page. Inspect `references/Gradmy_Dashboard_Preview.png` and `references/Gradmy_UI_Preview.png`. Use the actual assets in `references/assets/`: `design-tokens.json`, `gradmy-theme.css`, SVG logo variants and integration README. The screenshots are static concepts with fictional data, not final page dimensions. Extend their visual language to every screen in `project_features.md`; do not copy unrelated BrightPath branding or generate a generic admin template.
 
-The application must look like a cohesive product: neutral canvas, energetic solid-colour signature cards, generous whitespace, compact icon-first navigation, readable typography, clear priorities and purposeful interactions. Intern screens are more expressive; mentor/admin screens prioritize efficient work; management emphasizes analytics. Use restrained blue gradients on compact dashboard introductions, selected navigation, primary actions, and download controls. Keep record surfaces neutral and use Gradly’s four colors as meaningful learning and work accents. Avoid repeated decorative icon tiles and arrows on dashboard metrics. Avoid dense shadows, ornamental animations, random colours or oversized decorative icons.
+The application must look like a cohesive product: neutral canvas, energetic solid-colour signature cards, generous whitespace, compact icon-first navigation, readable typography, clear priorities and purposeful interactions. Intern screens are more expressive; mentor/admin screens prioritize efficient work; management emphasizes analytics. Use restrained blue gradients on compact dashboard introductions, selected navigation, primary actions, and download controls. Keep record surfaces neutral and use Gradmy’s four colors as meaningful learning and work accents. Avoid repeated decorative icon tiles and arrows on dashboard metrics. Avoid dense shadows, ornamental animations, random colours or oversized decorative icons.
 
 ## 2. Identity, assets and tokens
 

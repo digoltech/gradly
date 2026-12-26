@@ -10,7 +10,7 @@ export function secretsMatch(received: string, expected: string) {
 }
 
 function emailKey() {
-  return createHash("sha256").update("gradly-outbox:v1\0").update(authConfig().secret).digest();
+  return createHash("sha256").update("gradmy-outbox:v1\0").update(authConfig().secret).digest();
 }
 
 export function encryptEmail(payload: string) {

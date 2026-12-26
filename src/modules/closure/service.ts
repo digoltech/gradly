@@ -1,5 +1,5 @@
 import { and,asc,desc,eq,inArray } from "drizzle-orm";
-import type { GradlyDb } from "@/db/runtime";
+import type { GradmyDb } from "@/db/runtime";
 import { batches,completionDecisions,enrollmentEvents,enrollments,hiringHistory,internReflections,notification,recommendations } from "@/db/schema";
 import { AdmissionError,unresolvedStates } from "@/modules/admissions/rules";
 import { adminChange,applicantChange,audit } from "@/modules/admissions/service";
@@ -13,7 +13,7 @@ export async function latestRecommendation(db:DailyDb,id:string){
   return row;
 }
 
-export async function recommend(db:GradlyDb,actor:string,batchId:string,id:string,values:{
+export async function recommend(db:GradmyDb,actor:string,batchId:string,id:string,values:{
   kind:typeof recommendations.$inferSelect.kind;feedback:string;privateNote:string;
 }){
   return staffChange(db,actor,batchId,async(tx,batch)=>{
@@ -24,7 +24,7 @@ export async function recommend(db:GradlyDb,actor:string,batchId:string,id:strin
     return row;
   });
 }
-export async function submitReflection(db:GradlyDb,actor:string,id:string,body:string){
+export async function submitReflection(db:GradmyDb,actor:string,id:string,body:string){
   return applicantChange(db,actor,async tx=>{
     const {enrollment}=await ownedEnrollment(tx,actor,id);
     if(!ongoing(enrollment.state))throw new AdmissionError("The enrollment is closed for feedback.");
@@ -34,7 +34,7 @@ export async function submitReflection(db:GradlyDb,actor:string,id:string,body:s
   });
 }
 
-export async function decideClosure(db:GradlyDb,actor:string,id:string,input:{
+export async function decideClosure(db:GradmyDb,actor:string,id:string,input:{
   kind:typeof completionDecisions.$inferSelect.kind;reason:string;endsOn?:string;
 },now=new Date()){
   return adminChange(db,actor,async tx=>{
@@ -70,7 +70,7 @@ export async function decideClosure(db:GradlyDb,actor:string,id:string,input:{
   });
 }
 
-export async function recordHiring(db:GradlyDb,actor:string,id:string,kind:typeof hiringHistory.$inferSelect.kind,note:string){
+export async function recordHiring(db:GradmyDb,actor:string,id:string,kind:typeof hiringHistory.$inferSelect.kind,note:string){
   return adminChange(db,actor,async tx=>{
     const {enrollment}=await enrollmentRecord(tx,id);
     if(enrollment.state!=="completed")throw new AdmissionError("Hiring outcomes are recorded for completed enrollments.");
@@ -79,7 +79,7 @@ export async function recordHiring(db:GradlyDb,actor:string,id:string,kind:typeo
     return item.id;
   });
 }
-export async function archiveBatch(db:GradlyDb,actor:string,id:string){
+export async function archiveBatch(db:GradmyDb,actor:string,id:string){
   return adminChange(db,actor,async tx=>{
     const [batch]=await tx.select().from(batches).where(eq(batches.id,id));
     if(!batch)throw new AdmissionError("Batch unavailable.");

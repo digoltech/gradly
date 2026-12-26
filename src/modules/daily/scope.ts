@@ -1,11 +1,11 @@
 import { and,eq,inArray } from "drizzle-orm";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { batches,enrollments,internProfiles,roleGrant,user } from "@/db/schema";
 import { lockStaffChanges } from "@/modules/staff/service";
 import { serializeAdmissions } from "@/modules/admissions/service";
 import { AdmissionError } from "@/modules/admissions/rules";
 
-export type DailyDb=GradlyDb|GradlyTransaction;
+export type DailyDb=GradmyDb|GradmyTransaction;
 export const participating=["upcoming","active","extended"] as const;
 
 export async function ownedEnrollment(db:DailyDb,actor:string,id:string){
@@ -26,7 +26,7 @@ export async function canManageBatch(db:DailyDb,actor:string,batchId:string){
   if(row&&(roles.some(x=>x.role==="admin")||(row.batch.mentorId===actor&&roles.some(x=>x.role==="mentor"))))return row.batch;
   throw new AdmissionError("This batch is outside your staff access.");
 }
-export async function staffChange<T>(db:GradlyDb,actor:string,batchId:string,fn:(tx:GradlyTransaction,batch:typeof batches.$inferSelect)=>Promise<T>){
+export async function staffChange<T>(db:GradmyDb,actor:string,batchId:string,fn:(tx:GradmyTransaction,batch:typeof batches.$inferSelect)=>Promise<T>){
   return db.transaction(async tx=>{
     await lockStaffChanges(tx);
     const batch=await canManageBatch(tx,actor,batchId);

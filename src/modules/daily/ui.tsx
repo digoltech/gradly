@@ -1,6 +1,8 @@
 import Link from "next/link";
+import Form from "next/form";
+import { rosterCounts, rosterOptions, rosterPageSize, rosterRecords } from "./roster";
 import { notFound,redirect } from "next/navigation";
-import { and,asc,desc,eq,sql } from "drizzle-orm";
+import { desc,eq,sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { attendance,attendancePolicies,attendanceRequests,batches,enrollments,internProfiles } from "@/db/schema";
 import { DataTable } from "@/components/data-table";
@@ -59,13 +61,13 @@ export async function loadInternPage(selected:string|undefined,route:string){
 export async function AttendancePage({selected,requestKind}:{selected?:string;requestKind?:"leave"|"correction"}){
   const {choice,picker}=await loadInternPage(selected,requestKind?`/intern/attendance/${requestKind==="correction"?"corrections":"leave"}`:"/intern/attendance");
   const clock=localClock(new Date(),choice.zone);
-  const [policyRows,records,requests]=await Promise.all([
-    getDb().select().from(attendancePolicies).where(eq(attendancePolicies.batchId,choice.batchId)),
-    getDb().select().from(attendance).where(eq(attendance.enrollmentId,choice.id)).orderBy(desc(attendance.workDate)).limit(450),
+  const [policyRows,records,requests,counts]=await Promise.all([
+    requestKind ? [] : getDb().select().from(attendancePolicies).where(eq(attendancePolicies.batchId,choice.batchId)),
+    requestKind ? [] : getDb().select().from(attendance).where(eq(attendance.enrollmentId,choice.id)).orderBy(desc(attendance.workDate)).limit(450),
     getDb().select().from(attendanceRequests).where(eq(attendanceRequests.enrollmentId,choice.id)).orderBy(desc(attendanceRequests.createdAt)).limit(50),
+    requestKind ? [] : getDb().select({status:attendance.status,n:sql<number>`count(*)::int`}).from(attendance).where(eq(attendance.enrollmentId,choice.id)).groupBy(attendance.status),
   ]);
   const policy=policyRows[0],today=records.find(r=>r.workDate===clock.day);
-  const counts=await getDb().select({status:attendance.status,n:sql<number>`count(*)::int`}).from(attendance).where(eq(attendance.enrollmentId,choice.id)).groupBy(attendance.status);
   const count=(status:string)=>counts.find(x=>x.status===status)?.n??0;
   const present=count("present")+count("late"), finalized=present+count("absent");
   const days=Array.from({length:new Date(Date.UTC(Number(clock.day.slice(0,4)),Number(clock.day.slice(5,7)),0)).getUTCDate()},
@@ -138,22 +140,24 @@ export async function AttendancePage({selected,requestKind}:{selected?:string;re
   </>;
 }
 
-export async function StaffAttendance({role,batchId,date}:{role:"admin"|"mentor";batchId?:string;date?:string}){
+export async function StaffAttendance({role,batchId,date,query}:{role:"admin"|"mentor";batchId?:string;date?:string;query:Record<string,string|undefined>}){
   const actor=await requireWorkspace(role);
   const db=getDb();
   const choices=await assignedBatchIds(db,actor.id,role==="admin");
   const selected=batchId?choices.find(x=>x.id===batchId):choices[0];
   if(batchId&&!selected)notFound();
   if(!selected)return <PageHeader title="Attendance" description="Set up or assign a batch to manage attendance."/>;
-  const [batch]=await db.select().from(batches).where(eq(batches.id,selected.id));
+  const batch=selected;
   const current=day.safeParse(date);
   const selectedDay=current.success?current.data:localClock(new Date(),batch.timeZone).day;
-  const [[policy],roster,requests]=await Promise.all([
+  const input=rosterOptions(query);
+  const scope={batchId:batch.id,date:selectedDay,mentorId:role==="mentor"?actor.id:undefined};
+  const params=new URLSearchParams({batch:batch.id,date:selectedDay,view:role,sort:input.sort.key,dir:input.sort.direction});
+  for(const key of ["q","status","reported"] as const)if(input[key])params.set(key,input[key]);
+  const [[policy],roster,counts,requests]=await Promise.all([
     db.select().from(attendancePolicies).where(eq(attendancePolicies.batchId,batch.id)),
-    db.select({enrollment:enrollments,name:internProfiles.name,status:attendance.status,
-      reported:attendance.reportedStatus,inTime:attendance.checkedInAt}).from(enrollments)
-      .innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId)).leftJoin(attendance,and(eq(attendance.enrollmentId,enrollments.id),eq(attendance.workDate,selectedDay)))
-      .where(eq(enrollments.batchId,batch.id)).orderBy(asc(internProfiles.name), asc(enrollments.id)).limit(1000),
+    rosterRecords(scope,input,rosterPageSize,(input.page-1)*rosterPageSize),
+    rosterCounts(scope,input),
     db.select({request:attendanceRequests,name:internProfiles.name}).from(attendanceRequests)
       .innerJoin(enrollments,eq(enrollments.id,attendanceRequests.enrollmentId)).innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId))
       .where(eq(enrollments.batchId,batch.id)).orderBy(desc(attendanceRequests.createdAt)).limit(100),
@@ -170,18 +174,24 @@ export async function StaffAttendance({role,batchId,date}:{role:"admin"|"mentor"
       <label><input name="checkout" type="checkbox" defaultChecked={policy?.checkout}/> Enable check-out</label>
       <label><input name="verify" type="checkbox" defaultChecked={policy?.verify}/> Require manual check-in verification</label>
     </AdmissionForm>
-    <DataTable key={`${batch.id}-${selectedDay}`} title="Attendance roster" scopeFilters={<form method="get" className="table-scope-filters">
+    <DataTable key={`${batch.id}-${selectedDay}`} title="Attendance roster"
+      server={{path:`/${role}/attendance`,page:input.page,pageSize:rosterPageSize,sort:input.sort,source:{
+        endpoint:"/api/daily/attendance-export",query:params.toString(),totalCount:counts.total,filteredCount:counts.filtered}}}
+      appliedFilters={[input.q,input.status,input.reported].filter(Boolean)}
+      controls={<Form action={`/${role}/attendance`} className="table-scope-filters">
       <Select label="Batch" name="batch" value={batch.id} options={choices.map(x=>({value:x.id,label:x.label}))}/>
-      <Text name="date" label="Work date" type="date" value={selectedDay}/><Button variant="glass" type="submit">Apply filters</Button>
-    </form>} context={`${batch.label} · ${selectedDay} · ${batch.timeZone}`} filterKeys={["status", "reported"]}
+      <Text name="date" label="Work date" type="date" value={selectedDay}/>
+      <Text name="q" label="Search roster" value={input.q}/>
+      <Select name="status" label="Status" value={input.status} options={[{value:"",label:"All"},...options(["present","late","pending","absent","leave"]),{value:"No record",label:"No record"}]}/>
+      <Select name="reported" label="Reported status" value={input.reported} options={[{value:"",label:"All"},...options(["present","late","pending","absent","leave"])]}/>
+      <input type="hidden" name="sort" value={input.sort.key}/><input type="hidden" name="dir" value={input.sort.direction}/>
+      <Button variant="glass" type="submit">Apply filters</Button>
+    </Form>} context={`${batch.label} · ${selectedDay} · ${batch.timeZone}`}
       selectionForm={policy ? { id: "record-attendance", name: "enrollment" } : undefined}
       columns={[{ key: "name", label: "Intern" }, { key: "status", label: "Status", status: true },
         { key: "reported", label: "Reported status" }, { key: "in", label: "Check-in" }]}
-      rows={roster.map(row => ({ id: row.enrollment.id, cells: {
-        name: row.name, status: row.status ? words(row.status) : "No record", reported: row.reported ? words(row.reported) : null,
-        in: row.inTime ? formatDate(row.inTime, batch.timeZone) : null,
-      }, sortValues: { in: row.inTime?.toISOString() ?? null } }))} empty="No enrollments in this batch." />
-    {policy&&roster.length>0&&<AdmissionForm id="record-attendance" action={dailyStaff} label="Record attendance">
+      rows={roster} empty="No enrollments in this batch." />
+    {policy&&counts.total>0&&<AdmissionForm id="record-attendance" action={dailyStaff} label="Record attendance">
       <Meta intent="mark" fields={{batchId:batch.id,date:selectedDay}}/>
       <h2 className="font-semibold">Update selected attendance records</h2>
       <Select label="Record status" name="status" options={options(["present","late","absent","leave","pending"])} required/>

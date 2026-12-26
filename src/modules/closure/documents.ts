@@ -2,7 +2,7 @@ import { randomBytes,randomUUID } from "node:crypto";
 import { and,desc,eq,isNull } from "drizzle-orm";
 import { GetObjectCommand,PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import type { GradlyDb } from "@/db/runtime";
+import type { GradmyDb } from "@/db/runtime";
 import { completionDecisions,documentTemplates,enrollments,internProfiles,issuedDocuments,notification,scorecards } from "@/db/schema";
 import { readSettings } from "@/modules/settings/service";
 import { AdmissionError } from "@/modules/admissions/rules";
@@ -32,11 +32,11 @@ export function fillTemplate(value:string,context:Record<string,string>){
   });
   return cleaned;
 }
-async function latestTemplate(db:Parameters<Parameters<GradlyDb["transaction"]>[0]>[0],kind:Kind){
+async function latestTemplate(db:Parameters<Parameters<GradmyDb["transaction"]>[0]>[0],kind:Kind){
   const [row]=await db.select().from(documentTemplates).where(eq(documentTemplates.kind,kind)).orderBy(desc(documentTemplates.version)).limit(1);
   return row;
 }
-export async function saveDocumentTemplate(db:GradlyDb,actor:string,kind:Kind,title:string,body:string){
+export async function saveDocumentTemplate(db:GradmyDb,actor:string,kind:Kind,title:string,body:string){
   fillTemplate(title,{});fillTemplate(body,{});
   return adminChange(db,actor,async tx=>{
     const latest=await latestTemplate(tx,kind);
@@ -70,7 +70,7 @@ export async function renderDocument(title:string,body:string,context:Record<str
   }).getBuffer();
 }
 
-async function prepared(tx:Parameters<Parameters<GradlyDb["transaction"]>[0]>[0],enrollmentId:string,kind:Kind,number:string,now:Date){
+async function prepared(tx:Parameters<Parameters<GradmyDb["transaction"]>[0]>[0],enrollmentId:string,kind:Kind,number:string,now:Date){
   const record=await enrollmentRecord(tx,enrollmentId);
   const {profile,course,batch,enrollment}=record;
   const [config,template,decisionRows,scores]=await Promise.all([
@@ -88,13 +88,13 @@ async function prepared(tx:Parameters<Parameters<GradlyDb["transaction"]>[0]>[0]
   return {record,template,decision,context,title:fillTemplate(template?.title??defaultTitles[kind],context),
     body:fillTemplate(template?.body??fallback[kind],context)};
 }
-export async function previewDocument(db:GradlyDb,actor:string,enrollmentId:string,kind:Kind){
+export async function previewDocument(db:GradmyDb,actor:string,enrollmentId:string,kind:Kind){
   return adminChange(db,actor,async tx=>{
     const data=await prepared(tx,enrollmentId,kind,"PREVIEW",new Date());
     return {title:data.title,body:data.body,context:data.context};
   });
 }
-export async function issueDocument(db:GradlyDb,actor:string,enrollmentId:string,kind:Kind,replaces?:string){
+export async function issueDocument(db:GradmyDb,actor:string,enrollmentId:string,kind:Kind,replaces?:string){
   return adminChange(db,actor,async tx=>{
     const [prior]=replaces?await tx.select().from(issuedDocuments)
       .where(and(eq(issuedDocuments.id,replaces),eq(issuedDocuments.enrollmentId,enrollmentId),eq(issuedDocuments.kind,kind))):[];
@@ -131,7 +131,7 @@ export async function issueDocument(db:GradlyDb,actor:string,enrollmentId:string
     return saved;
   });
 }
-export async function revokeDocument(db:GradlyDb,actor:string,id:string,reason:string){
+export async function revokeDocument(db:GradmyDb,actor:string,id:string,reason:string){
   return adminChange(db,actor,async tx=>{
     const [row]=await tx.update(issuedDocuments).set({revokedAt:new Date(),revokedBy:actor,revocationReason:reason})
       .where(and(eq(issuedDocuments.id,id),isNull(issuedDocuments.revokedAt))).returning();
@@ -141,7 +141,7 @@ export async function revokeDocument(db:GradlyDb,actor:string,id:string,reason:s
     await tx.insert(notification).values({userId:profile.userId,title:defaultTitles[row.kind]+" revoked",body:"The document is recorded as revoked in your history."});
   });
 }
-export async function privateDocumentUrl(db:GradlyDb,actor:string,id:string,admin:boolean){
+export async function privateDocumentUrl(db:GradmyDb,actor:string,id:string,admin:boolean){
   const [row]=await db.select({document:issuedDocuments,userId:internProfiles.userId}).from(issuedDocuments)
     .innerJoin(enrollments,eq(enrollments.id,issuedDocuments.enrollmentId)).innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId))
     .where(eq(issuedDocuments.id,id));

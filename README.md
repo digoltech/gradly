@@ -1,6 +1,6 @@
-# Gradly
+# Gradmy
 
-Internship onboarding, permissions and progress tracking. Check the assigned issue and the current implementation with your mentor before changing behavior.
+Gradmy is a single-company internship management portal for onboarding, permissions and progress tracking. Check the assigned issue and the current implementation with your mentor before changing behavior.
 
 **First contribution** · [Onboarding](docs/intern-onboarding.md) · [Setup](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
 
@@ -27,13 +27,13 @@ Use the local `APP_URL` from `.env.local`. Start from `.env.example` when settin
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Neon pooled connection for the limited Gradly runtime role |
+| `DATABASE_URL` | Neon pooled connection for the limited Gradmy runtime role |
 | `DATABASE_MIGRATION_URL` | Direct Neon connection to the same database with the migration owner role |
 | `APP_URL`, `BETTER_AUTH_URL` | The same application origin. Use HTTPS outside loopback development |
 | `BETTER_AUTH_SECRET` | A locally generated random secret of at least 32 characters |
 | `EMAIL_FROM`, `RELOOP_API_KEY` | The verified Reloop sender and the server-side API key |
 | `CRON_SECRET` | A separate random secret for the scheduled email worker |
-| `TEST_DATABASE_URL` | A fresh PostgreSQL database named `gradly_test` or `gradly_test_<suffix>`, reserved for tests |
+| `TEST_DATABASE_URL` | A fresh PostgreSQL database named `gradmy_test` or `gradmy_test_<suffix>`, reserved for tests |
 
 Run `npm run db:migrate` with the migration role to apply the committed schema and grant Phase 1 table privileges to the existing runtime role named in `DATABASE_URL`. Keep the migration connection in the migration environment and use only the restricted account on the deployed app. The runtime can insert and read audit events.
 
@@ -45,13 +45,13 @@ npm run db:bootstrap-admin -- admin@example.com --send
 
 Use `--send` only when the connected Reloop sender should deliver real email. Without it, the command queues the invitation. Schedule the worker with `Authorization: Bearer <CRON_SECRET>` against `/api/jobs/email` for durable retries. A valid request returns counts and omits recipient data.
 
-Gradly runs Better Auth inside its own Next.js server. Neon provides the database and object storage. Use the same environment-specific Better Auth secret while mail is queued, because pending outbox payloads are encrypted with a key derived from it.
+Gradmy runs Better Auth inside its own Next.js server. Neon provides the database and object storage. Use the same environment-specific Better Auth secret while mail is queued, because pending outbox payloads are encrypted with a key derived from it.
 
 ## Connect Neon Object Storage
 
 Use the `documents` and `projects` private buckets on the database’s Neon branch. Documents includes application material and issued documents. Projects holds assignment and project submissions. The runtime uses Neon's S3-compatible endpoint with path-style addressing.
 
-A Neon CLI import scoped to Object Storage preserves the database, Reloop, and Gradly settings:
+A Neon CLI import scoped to Object Storage preserves the database, Reloop, and Gradmy settings:
 
 ```sh
 npx neon@9.13.0 env pull --project-id <project-id> --branch <branch> --service object-storage --file .env.local
@@ -74,17 +74,17 @@ npm run test:e2e
 
 The PostgreSQL integration checks cover authentication, staff access, and queued email with an isolated transport substitute. They never contact Reloop. Use a fresh test database for each run. The Playwright suite starts the production build with email delivery disabled. Its staff flow uses the same isolated test database when provided.
 
-For fictional local accounts, apply the migration to an isolated database named `gradly_test`, set `TEST_DATABASE_URL` and `GRADLY_SEED_PASSWORD`, then run `npm run db:seed`.
+For fictional local accounts, apply the migration to an isolated database named `gradmy_test`, set `TEST_DATABASE_URL` and `GRADMY_SEED_PASSWORD`, then run `npm run db:seed`.
 
 ## Phase 2 admissions
 
 In the admin workspace, invite and activate a mentor, create a course, and publish a curriculum version. Create a batch with that mentor and version, open the batch, and publish the course. Applicants can then browse Programs, send an inquiry, or start an application. The application requires a scanned PDF resume before submission. Approve a submitted application into an eligible batch to grant intern access.
 
-Set CLAMAV_HOST and CLAMAV_PORT for a ClamAV daemon on the same machine or a trusted private network. For the Windows development machine, the verified portable ClamAV package is under the user's Local AppData Gradly/ClamAV folder. The existing clamd.conf binds to 127.0.0.1:3310. To restart it or refresh signatures, run clamd.exe with that clamd.conf and freshclam.exe with the adjacent freshclam.conf, respectively. Run the scanner separately from the Next.js process.
+Set CLAMAV_HOST and CLAMAV_PORT for a ClamAV daemon on the same machine or a trusted private network. For the Windows development machine, the verified portable ClamAV package is under the user's Local AppData Gradmy/ClamAV folder. The existing clamd.conf binds to 127.0.0.1:3310. To restart it or refresh signatures, run clamd.exe with that clamd.conf and freshclam.exe with the adjacent freshclam.conf, respectively. Run the scanner separately from the Next.js process.
 
 The documents bucket must permit signed PUT uploads from the exact APP_URL origin. The local origin has been configured on the development bucket. The server scans the quarantine copy and stores a separate clean copy before enabling submission or download. The server never treats an unavailable scanner as a clean verdict.
 
-Set GRADLY_VERIFY_STORAGE=1 and TEST_DATABASE_URL to a disposable test database to run the optional live Playwright upload test. It uses the configured development storage and ClamAV service and cleans up its own test objects.
+Set GRADMY_VERIFY_STORAGE=1 and TEST_DATABASE_URL to a disposable test database to run the optional live Playwright upload test. It uses the configured development storage and ClamAV service and cleans up its own test objects.
 
 ## Phase 3 daily operations
 

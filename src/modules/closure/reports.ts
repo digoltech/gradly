@@ -120,36 +120,55 @@ export async function reportCount(db:DailyDb,viewer:Viewer,kind:Report,filters:F
 }
 
 export async function managementMetrics(db:DailyDb,viewer:Viewer,filters:Filters){
-  const result=await db.execute<{active_people:number;active_enrollments:number;ongoing_batches:number;completed:number;closed:number;hired:number;
-    projects:number;project_done:number;milestones:number;milestone_done:number;pending:number;inquiry:number;reviews:number}>(sql`
-    ${cohort(filters,viewer)}, scope_projects as (
-      select distinct p.id,p.state from cohort e join project_members pm on pm.enrollment_id=e.id join projects p on p.id=pm.project_id
-      where p.state<>'draft'
-    ), scope_inquiries as (${rangeQueries(filters)})
-    select
-      count(distinct profile_id) filter(where state in ('active','extended'))::int as active_people,
-      count(*) filter(where state in ('active','extended'))::int as active_enrollments,
-      count(distinct e.batch_id) filter(where b.status in ('active','upcoming'))::int as ongoing_batches,
-      count(*) filter(where e.state='completed')::int as completed,
-      count(*) filter(where e.state in ('completed','discontinued','terminated'))::int as closed,
-      count(*) filter(where e.state='completed' and hiring.kind='hired')::int as hired,
-      (select count(*)::int from scope_projects) as projects,
-      (select count(*)::int from scope_projects where state in ('completed','archived')) as project_done,
-      (select count(*)::int from scope_projects sp join project_milestones pm on pm.project_id=sp.id) as milestones,
-      (select count(*)::int from scope_projects sp join project_milestones pm on pm.project_id=sp.id where pm.state='completed') as milestone_done,
-      (select count(*)::int from applications ap left join intern_profiles ip on ip.user_id=ap.user_id where ap.status='pending'
-        and (${filters.course}='' or ap.course_id::text=${filters.course}) and (${filters.batch}='' or ap.batch_id::text=${filters.batch})
-        and (${filters.college}='' or lower(coalesce(ap.draft->>'college',ip.college))=lower(${filters.college}))
-        and (nullif(${filters.from},'')::date is null or (ap.created_at at time zone 'Asia/Kolkata')::date>=nullif(${filters.from},'')::date)
-        and (nullif(${filters.to},'')::date is null or (ap.created_at at time zone 'Asia/Kolkata')::date<=nullif(${filters.to},'')::date)) as pending,
-      (select count(*)::int from scope_inquiries) as inquiry,
-      (select count(*)::int from cohort ce join assignment_allocations al on al.enrollment_id=ce.id join assignments a on a.id=al.assignment_id
-        where al.status in ('submitted','under_review') and coalesce(al.revision_due_at,a.due_at)<now()) as reviews
-    from cohort e join batches b on b.id=e.batch_id
-      left join lateral (select h.kind from hiring_history h where h.enrollment_id=e.id order by h.created_at desc,h.id desc limit 1) hiring on true
-  `);
-  const years=await db.execute<{cohort_year:number;enrolled:number;completed:number}>(sql`${cohort(filters,viewer)}
-    select extract(year from starts_on)::int as cohort_year,count(*)::int as enrolled,count(*) filter(where state='completed')::int as completed
-    from cohort group by 1 order by 1 desc limit 12`);
+  const [result, years] = await Promise.all([
+    db.execute<{active_people:number;active_enrollments:number;ongoing_batches:number;completed:number;closed:number;hired:number;
+      projects:number;project_done:number;milestones:number;milestone_done:number;pending:number;inquiry:number;reviews:number}>(sql`
+      ${cohort(filters,viewer)}, scope_projects as (
+        select distinct p.id,p.state from cohort e join project_members pm on pm.enrollment_id=e.id join projects p on p.id=pm.project_id
+        where p.state<>'draft'
+      ), scope_inquiries as (${rangeQueries(filters)})
+      select
+        count(distinct profile_id) filter(where state in ('active','extended'))::int as active_people,
+        count(*) filter(where state in ('active','extended'))::int as active_enrollments,
+        count(distinct e.batch_id) filter(where b.status in ('active','upcoming'))::int as ongoing_batches,
+        count(*) filter(where e.state='completed')::int as completed,
+        count(*) filter(where e.state in ('completed','discontinued','terminated'))::int as closed,
+        count(*) filter(where e.state='completed' and hiring.kind='hired')::int as hired,
+        (select count(*)::int from scope_projects) as projects,
+        (select count(*)::int from scope_projects where state in ('completed','archived')) as project_done,
+        (select count(*)::int from scope_projects sp join project_milestones pm on pm.project_id=sp.id) as milestones,
+        (select count(*)::int from scope_projects sp join project_milestones pm on pm.project_id=sp.id where pm.state='completed') as milestone_done,
+        (select count(*)::int from applications ap left join intern_profiles ip on ip.user_id=ap.user_id where ap.status='pending'
+          and (${filters.course}='' or ap.course_id::text=${filters.course}) and (${filters.batch}='' or ap.batch_id::text=${filters.batch})
+          and (${filters.college}='' or lower(coalesce(ap.draft->>'college',ip.college))=lower(${filters.college}))
+          and (nullif(${filters.from},'')::date is null or (ap.created_at at time zone 'Asia/Kolkata')::date>=nullif(${filters.from},'')::date)
+          and (nullif(${filters.to},'')::date is null or (ap.created_at at time zone 'Asia/Kolkata')::date<=nullif(${filters.to},'')::date)) as pending,
+        (select count(*)::int from scope_inquiries) as inquiry,
+        (select count(*)::int from cohort ce join assignment_allocations al on al.enrollment_id=ce.id join assignments a on a.id=al.assignment_id
+          where al.status in ('submitted','under_review') and coalesce(al.revision_due_at,a.due_at)<now()) as reviews
+      from cohort e join batches b on b.id=e.batch_id
+        left join lateral (select h.kind from hiring_history h where h.enrollment_id=e.id order by h.created_at desc,h.id desc limit 1) hiring on true
+    `),
+    db.execute<{cohort_year:number;enrolled:number;completed:number}>(sql`${cohort(filters,viewer)}
+      select extract(year from starts_on)::int as cohort_year,count(*)::int as enrolled,count(*) filter(where state='completed')::int as completed
+      from cohort group by 1 order by 1 desc limit 12`),
+  ]);
   return {metrics:result.rows[0],years:years.rows};
+}
+
+/** Chart data for the management overview (kit p9): monthly enrollments and per-course outcomes, using the same cohort scope as the KPI cards. */
+export async function managementTrends(db:DailyDb,viewer:Viewer,filters:Filters){
+  const [months,courseRows]=await Promise.all([
+    db.execute<{month:string;label:string;enrolled:number}>(sql`${cohort(filters,viewer)}
+      select to_char(date_trunc('month',starts_on),'YYYY-MM') as month, to_char(date_trunc('month',starts_on),'Mon YY') as label, count(*)::int as enrolled
+      from cohort group by 1,2 order by 1 desc limit 6`),
+    db.execute<{course:string;enrolled:number;active:number;completed:number;closed:number}>(sql`${cohort(filters,viewer)}
+      select course, count(*)::int as enrolled, count(*) filter(where state in ('active','extended'))::int as active,
+        count(*) filter(where state='completed')::int as completed, count(*) filter(where state in ('completed','discontinued','terminated'))::int as closed
+      from cohort group by course order by enrolled desc limit 6`),
+  ]);
+  return {
+    months:months.rows.map(row=>({label:row.label,value:Number(row.enrolled),month:row.month})).toSorted((a,b)=>a.month.localeCompare(b.month)),
+    courses:courseRows.rows.map(row=>({course:row.course,enrolled:Number(row.enrolled),active:Number(row.active),completed:Number(row.completed),closed:Number(row.closed)})),
+  };
 }

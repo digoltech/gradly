@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import { auditEvent, organizationSettings } from "@/db/schema";
 import { assertActiveAdmin, lockStaffChanges } from "@/modules/staff/service";
 
@@ -16,16 +16,16 @@ export const settingsSchema = z.object({
   }, "Enter a valid timezone such as Asia/Kolkata."),
 });
 
-export const defaultSettings = { name: "Gradly", timeZone: "Asia/Kolkata" };
+export const defaultSettings = { name: "Gradmy", timeZone: "Asia/Kolkata" };
 
-export async function readSettings(db: GradlyDb | GradlyTransaction) {
+export async function readSettings(db: GradmyDb | GradmyTransaction) {
   const [record] = await db.select({
     name: organizationSettings.name, timeZone: organizationSettings.timeZone,
   }).from(organizationSettings).where(eq(organizationSettings.id, 1));
   return record ?? defaultSettings;
 }
 
-export async function updateSettings(db: GradlyDb, actorId: string, data: z.infer<typeof settingsSchema>) {
+export async function updateSettings(db: GradmyDb, actorId: string, data: z.infer<typeof settingsSchema>) {
   const settings = settingsSchema.parse(data);
   return db.transaction(async (tx) => {
     await lockStaffChanges(tx);

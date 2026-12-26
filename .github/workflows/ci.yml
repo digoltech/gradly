@@ -1,4 +1,4 @@
-name: Verify Gradly
+name: Verify Gradmy
 on:
   pull_request:
   push:
@@ -17,16 +17,16 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: gradly_test
-          POSTGRES_PASSWORD: gradly_test_only
-          POSTGRES_DB: gradly_test
+          POSTGRES_USER: gradmy_test
+          POSTGRES_PASSWORD: gradmy_test_only
+          POSTGRES_DB: gradmy_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U gradly_test -d gradly_test"
+          --health-cmd "pg_isready -U gradmy_test -d gradmy_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://gradly_test:gradly_test_only@127.0.0.1:5432/gradly_test
+      TEST_DATABASE_URL: postgres://gradmy_test:gradmy_test_only@127.0.0.1:5432/gradmy_test
     steps:
       - uses: actions/checkout@v4
         with:

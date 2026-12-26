@@ -2,13 +2,13 @@ import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import { auditEvent, emailOutbox, notification, roleGrant, staffInvitation, user } from "@/db/schema";
 import { formatDate } from "@/lib/dates";
 import { roleTitles } from "@/modules/auth/roles";
 import type { TableColumn, TableRecord, TableSort } from "@/lib/table-data";
 
-type Database = GradlyDb | GradlyTransaction;
+type Database = GradmyDb | GradmyTransaction;
 const define = (title: string, sort: TableSort, columns: TableColumn[]) => ({ title, sort, columns });
 export const workspaceReports = {
   accounts: define("Account directory", { key: "name", direction: "asc" }, [

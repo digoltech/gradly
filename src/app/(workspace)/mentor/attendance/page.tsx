@@ -1,6 +1,6 @@
 import { StaffAttendance } from "@/modules/daily/ui";
 
-export default async function Page({searchParams}:{searchParams:Promise<{batch?:string;date?:string}>}){
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string | undefined>>}){
   const query=await searchParams;
-  return <StaffAttendance role="mentor" batchId={query.batch} date={query.date}/>;
+  return <StaffAttendance role="mentor" batchId={query.batch} date={query.date} query={query}/>;
 }

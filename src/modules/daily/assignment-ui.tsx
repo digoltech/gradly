@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/page-header";
 import { KeyValueList } from "@/components/key-value-list";
 import { SectionCard } from "@/components/section-card";
 import { StatusBadge } from "@/components/status-badge";
+import { EmptyState } from "@/components/empty-state";
+import { SignatureCard } from "@/components/signature-card";
 import { formatDate } from "@/lib/dates";
 import { requireWorkspace } from "@/modules/auth/server";
 import { AdmissionForm } from "@/modules/admissions/form";
@@ -23,6 +25,14 @@ import { TaskDownload,TaskUpload } from "./task-file";
 const display=(state:string)=>state.replaceAll("_"," ");
 const utc=(date:Date|undefined|null)=>date?.toISOString().slice(0,16);
 const empty={label:"All",value:""};
+const dayMs=86_400_000;
+/** "Due in 3 days" / "Due tomorrow" / "Overdue by 2 days", for urgency copy. */
+function dueText(deadline:Date,now:Date){
+  const diff=deadline.getTime()-now.getTime();
+  if(diff<0){const days=Math.max(1,Math.floor(-diff/dayMs));return `Overdue by ${days} ${days===1?"day":"days"}`;}
+  const days=Math.floor(diff/dayMs);
+  return days===0?"Due today":days===1?"Due tomorrow":`Due in ${days} days`;
+}
 
 export async function InternAssignments({selected,allocationId}:{selected?:string;allocationId?:string}){
   const {choice,picker}=await loadInternPage(selected,"/intern/assignments");
@@ -32,21 +42,37 @@ export async function InternAssignments({selected,allocationId}:{selected?:strin
     .innerJoin(assignments,eq(assignments.id,allocations.assignmentId)).where(and(eq(allocations.enrollmentId,choice.id),
       ne(assignments.status,"draft"),lte(assignments.opensAt,now),allocationId?eq(allocations.id,allocationId):undefined))
     .orderBy(asc(assignments.dueAt),asc(assignments.id)).limit(100);
-  if(!allocationId)return <><PageHeader title="Assignments" description={choice.label}/>{picker}
-    <DataTable key={choice.id} title="Released assignments" context={choice.label} filterKeys={["status", "timing"]}
-      columns={[{ key: "title", label: "Assignment" }, { key: "status", label: "Status", status: true },
-        { key: "due", label: "Due date" }, { key: "timing", label: "Timing" }]}
-      rows={rows.map(({ assignment, allocation }) => {
-        const deadline = allocation.revisionDueAt ?? assignment.dueAt;
-        const overdue = ["assigned", "draft", "revision"].includes(allocation.status) && deadline < now && assignment.status === "published";
-        return {
-          id: allocation.id, href: `/intern/assignments/${allocation.id}?enrollment=${choice.id}`,
-          cells: { title: assignment.title, status: display(allocation.status), due: formatDate(deadline, choice.zone),
-            timing: assignment.status === "archived" ? "Archived" : overdue ? "Overdue" : null },
-          sortValues: { due: deadline.toISOString() },
-        };
-      })} empty="No released assignments for this enrollment." />
-  </>;
+  if(!allocationId){
+    const items=rows.map(({assignment,allocation})=>{
+      const deadline=allocation.revisionDueAt??assignment.dueAt;
+      const open=["assigned","draft","revision"].includes(allocation.status)&&assignment.status!=="archived";
+      return {assignment,allocation,deadline,open,overdue:open&&deadline<now&&assignment.status==="published"};
+    });
+    const todo=items.filter(x=>x.open).toSorted((a,b)=>a.deadline.getTime()-b.deadline.getTime());
+    const review=items.filter(x=>["submitted","under_review"].includes(x.allocation.status));
+    const done=items.filter(x=>!todo.includes(x)&&!review.includes(x));
+    const next=todo[0];
+    const href=(allocationId:string)=>`/intern/assignments/${allocationId}?enrollment=${choice.id}`;
+    const card=(x:typeof items[number])=><li key={x.allocation.id}><Link href={href(x.allocation.id)} className="task-card" data-overdue={x.overdue}>
+      <span className="flex items-start justify-between gap-3"><span className="font-semibold">{x.assignment.title}</span>
+        <StatusBadge status={x.overdue?"overdue":display(x.allocation.status)}/></span>
+      <span className="text-sm text-muted-foreground">{x.open?dueText(x.deadline,now):`Due ${formatDate(x.deadline,choice.zone)}`} · {x.assignment.maxMarks} marks</span>
+    </Link></li>;
+    const group=(title:string,list:typeof items,emptyText:string)=><section className="grid gap-3" aria-label={title}>
+      <h2 className="text-section">{title} <span className="text-base font-semibold text-muted-foreground tabular-nums">{list.length}</span></h2>
+      {list.length?<ul className="task-grid">{list.map(card)}</ul>:<p className="text-sm text-muted-foreground">{emptyText}</p>}
+    </section>;
+    return <><PageHeader title="Assignments" context={[choice.label]}/>{picker}
+      {!items.length?<EmptyState title="No assignments yet" description="Your mentor hasn't released any assignments for this enrollment."/>:<>
+        {next&&<SignatureCard tone={next.overdue?"orange":"blue"} eyebrow={next.overdue?"Overdue":"Next due"} title={next.assignment.title}
+          meta={`${dueText(next.deadline,now)} · ${formatDate(next.deadline,choice.zone)} · ${next.assignment.maxMarks} marks`}
+          action={{href:href(next.allocation.id),label:next.allocation.status==="revision"?"Revise submission":next.allocation.status==="draft"?"Continue draft":"Start assignment"}}/>}
+        {group("To do",todo,"Nothing to do right now.")}
+        {group("In review",review,"Nothing waiting for your mentor.")}
+        {group("Completed",done,"Completed work shows up here.")}
+      </>}
+    </>;
+  }
   const row=rows[0];
   if(!row)notFound();
   const {allocation,assignment}=row,deadline=allocation.revisionDueAt??assignment.dueAt;
@@ -71,27 +97,27 @@ export async function InternAssignments({selected,allocationId}:{selected?:strin
         </SectionCard>
         <SectionCard title="Rubric"><SafeMarkdown body={assignment.rubric}/></SectionCard>
       </div>
-      <div className="grid gap-4">
-        <SectionCard title="Details">
-          <KeyValueList items={[
-            {label:"Status",value:<StatusBadge status={display(allocation.status)}/>},
-            {label:"Due",value:formatDate(deadline,choice.zone)},
-            {label:"Submit as",value:<span className="capitalize">{assignment.deliverable}</span>},
-            {label:"Difficulty",value:<span className="capitalize">{assignment.difficulty}</span>},
-            {label:"Attempts",value:`${attempts.length} of ${assignment.attemptLimit} used`},
-            {label:"Late work",value:assignment.allowLate?"Accepted after the deadline":"Not accepted after the deadline"},
-          ]}/>
-        </SectionCard>
-        {canSubmit&&<SectionCard title="Submit your work" description="Save a draft any time. Tick the box when you're ready for review.">
+      <div className="grid gap-4 lg:sticky lg:top-24">
+        <SignatureCard tone={overdue?"orange":"blue"} eyebrow={overdue?"Overdue":"Due"} headingLevel={2}
+          title={formatDate(deadline,choice.zone)} meta={`${overdue?dueText(deadline,now):["assigned","draft","revision"].includes(allocation.status)?dueText(deadline,now):display(allocation.status)} · ${attempts.length} of ${assignment.attemptLimit} attempts used`}/>
+        {canSubmit&&<SectionCard title="Your submission" description="Save a draft any time, then submit when you're ready for review.">
           {assignment.deliverable==="file"&&<><TaskUpload allocationId={allocation.id} pendingId={uploads.find(x=>x.status==="pending"&&x.expiresAt>now)?.id}/>
             {clean&&<p className="status-panel" role="status">{clean.fileName} passed scanning.</p>}</>}
-          <AdmissionForm bare action={dailyIntern} label="Save work"><Meta intent="attempt" fields={{allocation:allocation.id}}/>
+          <AdmissionForm bare action={dailyIntern} label="Save draft" variant="secondary"
+            actions={<Button type="submit" name="submit" value="on">Submit for review</Button>}><Meta intent="attempt" fields={{allocation:allocation.id}}/>
             <Text name="body" label={assignment.deliverable==="link"?"Submission link":assignment.deliverable==="text"?"Your submission":"Optional submission note"} value={allocation.draft}
               area={assignment.deliverable!=="link"} type={assignment.deliverable==="link"?"url":"text"}/>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" name="submit" className="size-4 accent-[var(--brand-blue)]"/> Submit this attempt for review</label>
           </AdmissionForm>
         </SectionCard>}
         {!canSubmit&&["assigned","draft","revision"].includes(allocation.status)&&<p className="status-panel">Submissions are closed for this assignment.</p>}
+        <SectionCard title="Details" headingLevel={2}>
+          <KeyValueList items={[
+            {label:"Submit as",value:<span className="capitalize">{assignment.deliverable}</span>},
+            {label:"Difficulty",value:<span className="capitalize">{assignment.difficulty}</span>},
+            {label:"Marks",value:`${assignment.maxMarks}`},
+            {label:"Late work",value:assignment.allowLate?"Accepted after the deadline":"Not accepted after the deadline"},
+          ]}/>
+        </SectionCard>
       </div>
     </div>
     {attempts.length>0&&<section className="grid gap-3" aria-labelledby="attempt-history">

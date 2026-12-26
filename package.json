@@ -1,5 +1,5 @@
 {
-  "name": "gradly",
+  "name": "gradmy",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -18,7 +18,9 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed:demo": "tsx scripts/seed-demo.ts",
     "storage:check": "tsx scripts/check-storage.ts",
+    "staging:preflight": "tsx scripts/check-staging.ts",
     "storage:cleanup": "tsx scripts/cleanup-quarantine.ts",
     "prepare": "husky",
     "check:staged": "lint-staged",

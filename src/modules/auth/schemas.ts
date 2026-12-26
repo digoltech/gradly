@@ -24,7 +24,7 @@ export function safeAuthDestination(value: string | undefined) {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return "/workspace";
   }
-  const url = new URL(value, "https://gradly.invalid");
+  const url = new URL(value, "https://gradmy.invalid");
   const course = z.uuid().safeParse(url.searchParams.get("course"));
   if (url.pathname === "/apply" && course.success) return "/apply?course=" + course.data;
   const token = invitationTokenSchema.safeParse(url.searchParams.get("token"));

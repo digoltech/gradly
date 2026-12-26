@@ -19,7 +19,7 @@ export async function saveTable({ format, title, columns, rows, summary, filters
   format: ExportFormat; title: string; columns: TableColumn[]; rows: TableRecord[]; summary: string; filters: string[];
 }) {
   const name = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "table";
-  const filename = `gradly-${name}.${format}`;
+  const filename = `gradmy-${name}.${format}`;
   const headers = columns.map(column => column.label);
   const values = rows.map(row => columns.map(column => row.cells[column.key] ?? null));
   const generated = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
@@ -33,7 +33,7 @@ export async function saveTable({ format, title, columns, rows, summary, filters
   if (format === "html") {
     const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>${htmlText(title)} | Gradly</title>
+<title>${htmlText(title)} | Gradmy</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;margin:2rem;color:#172136}table{border-collapse:collapse;width:100%}th,td{padding:.6rem;border:1px solid #d3d8df;text-align:left;vertical-align:top}th{background:#eaf0ff}tbody tr:nth-child(even){background:#f7f8fa}</style>
 <h1>${htmlText(title)}</h1><p>${notes.map(htmlText).join("<br>")}</p>
 <table><thead><tr>${headers.map(label => `<th scope="col">${htmlText(label)}</th>`).join("")}</tr></thead>
@@ -56,7 +56,7 @@ export async function saveTable({ format, title, columns, rows, summary, filters
   ]);
   pdf.addVirtualFileSystem(fonts);
   const blob = await pdf.createPdf({
-    info: { title, author: "Gradly" },
+    info: { title, author: "Gradmy" },
     pageOrientation: columns.length > 4 ? "landscape" : "portrait",
     defaultStyle: { fontSize: 9 },
     content: [

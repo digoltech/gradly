@@ -25,7 +25,7 @@ async function main() {
   try {
     await migrate(connection.db, { migrationsFolder: "drizzle" });
     if (runtime) await grantRuntimePrivileges(connection.db, decodeURIComponent(runtime.username));
-    console.log("Gradly migrations applied.");
+    console.log("Gradmy migrations applied.");
   } finally {
     await connection.pool.end();
   }

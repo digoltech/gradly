@@ -1,4 +1,4 @@
-# Gradly | Complete functional specification
+# Gradmy | Complete functional specification
 
 **Version:** 1.0 · **Scope:** end-to-end single-company internship portal · **Audience:** AI coding agents, developers and QA
 
@@ -6,7 +6,7 @@ This document translates the 24 macro features, 18 modules and role-wise flows i
 
 ## 1. Product objective and operating model
 
-Gradly manages prospective interns, registration/approval, ongoing and historical enrollments, curricula, attendance, assignments, projects, assessments, mentor feedback, certificates and management reporting. A permanent intern identity is distinct from any particular enrollment. The company can repeat courses with different schedules, versions and batches without losing old records. Learning and work proceed in parallel with daily attendance, not one after another.
+Gradmy manages prospective interns, registration/approval, ongoing and historical enrollments, curricula, attendance, assignments, projects, assessments, mentor feedback, certificates and management reporting. A permanent intern identity is distinct from any particular enrollment. The company can repeat courses with different schedules, versions and batches without losing old records. Learning and work proceed in parallel with daily attendance, not one after another.
 
 ```mermaid
 flowchart TD

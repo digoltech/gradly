@@ -17,7 +17,7 @@ async function handle(request: Request) {
     if (sendsEmail && response.ok) scheduleEmailDelivery();
     return response;
   } catch (error) {
-    if (!(error instanceof ConfigurationError)) console.error("Gradly authentication request failed.");
+    if (!(error instanceof ConfigurationError)) console.error("Gradmy authentication request failed.");
     return Response.json({ code: "AUTH_UNAVAILABLE", message: "Account services are temporarily unavailable." }, { status: 503 });
   }
 }

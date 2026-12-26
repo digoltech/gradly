@@ -1,2 +1,1 @@
-import { InternArea } from "@/modules/admissions/enrollment-ui";
-export default function Page(){return <InternArea area="profile"/>;}
+export { InternProfile as default } from "@/modules/admissions/enrollment-ui";

@@ -1,5 +1,5 @@
 import { and,asc,desc,eq,isNotNull,lte,ne } from "drizzle-orm";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { allocations,assessmentAllocations,assessmentAttempts,assessmentResults,assessments,assignmentAttempts,assignmentReviews,assignments,attendance,attendancePolicies,batches,courseRubrics,courses,enrollments,internProfiles,lessonCompletions,lessons,notification,projectAttempts,projectEvaluations,projectMembers,projects,projectTemplates,scorecards,scoreCategories,weeklyFeedback,type EligibilityRules,type ScoreCategory,type ScoreComponent,type ScoreSource,type Weights } from "@/db/schema";
 import { AdmissionError,unresolvedStates } from "@/modules/admissions/rules";
 import { adminChange,audit } from "@/modules/admissions/service";
@@ -16,7 +16,7 @@ export async function enrollmentRecord(db:DailyDb,id:string){
 type EnrollmentRecord=Awaited<ReturnType<typeof enrollmentRecord>>;
 export const ongoing=(state:EnrollmentRecord["enrollment"]["state"])=>unresolvedStates.some(item=>item===state);
 
-export async function publishRubric(db:GradlyDb,actor:string,courseId:string,weights:Weights,rules:EligibilityRules){
+export async function publishRubric(db:GradmyDb,actor:string,courseId:string,weights:Weights,rules:EligibilityRules){
   return adminChange(db,actor,async tx=>{
     const [course]=await tx.select({id:courses.id}).from(courses).where(eq(courses.id,courseId));
     if(!course)throw new AdmissionError("Course unavailable.");
@@ -33,7 +33,7 @@ export async function latestRubric(db:DailyDb,courseId:string){
   const [row]=await db.select().from(courseRubrics).where(eq(courseRubrics.courseId,courseId)).orderBy(desc(courseRubrics.version)).limit(1);
   return row;
 }
-export async function addFeedback(db:GradlyDb,actor:string,batchId:string,id:string,values:{
+export async function addFeedback(db:GradmyDb,actor:string,batchId:string,id:string,values:{
   weekOf:string;conduct:number|null;strengths:string;improvements:string;actions:string;privateNote:string;
 },now=new Date()){
   return staffChange(db,actor,batchId,async tx=>{
@@ -142,7 +142,7 @@ export async function performanceEvidence(db:DailyDb,record:EnrollmentRecord,now
 }
 function inArrayComplete(state:string){return state==="completed"||state==="archived";}
 
-export async function insertScorecard(tx:GradlyTransaction,actor:string,id:string,data:Awaited<ReturnType<typeof performanceEvidence>>){
+export async function insertScorecard(tx:GradmyTransaction,actor:string,id:string,data:Awaited<ReturnType<typeof performanceEvidence>>){
   if(!data.rubric)throw new AdmissionError("Publish a course rubric first.");
   const [latest]=await tx.select({version:scorecards.version}).from(scorecards).where(eq(scorecards.enrollmentId,id)).orderBy(desc(scorecards.version)).limit(1);
   const [row]=await tx.insert(scorecards).values({enrollmentId:id,rubricId:data.rubric.id,authorId:actor,
@@ -150,7 +150,7 @@ export async function insertScorecard(tx:GradlyTransaction,actor:string,id:strin
   await audit(tx,actor,"performance.snapshot_published","scorecard",row.id);
   return row;
 }
-export async function publishScorecard(db:GradlyDb,actor:string,batchId:string,id:string){
+export async function publishScorecard(db:GradmyDb,actor:string,batchId:string,id:string){
   return staffChange(db,actor,batchId,async tx=>{
     const record=await enrollmentRecord(tx,id);
     if(record.enrollment.batchId!==batchId||!ongoing(record.enrollment.state))throw new AdmissionError("Choose an ongoing enrollment in this batch.");

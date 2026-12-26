@@ -15,7 +15,7 @@ export default async function Inquiry(){
       <Text name="phone" label="Phone" type="tel"/><Text name="college" label="College or university"/>
       <Select name="courseId" label="Program" options={[{value:"",label:"Any program"},...courses.map(x=>({value:x.id,label:x.title}))]}/>
       <Text name="message" label="What would you like to know?" area required/>
-      <label className="text-sm"><input type="checkbox" name="consent" required/> I agree that Gradly may use these details to respond to my inquiry.</label>
+      <label className="text-sm"><input type="checkbox" name="consent" required/> I agree that Gradmy may use these details to respond to my inquiry.</label>
     </AdmissionForm>
   </main></>;
 }

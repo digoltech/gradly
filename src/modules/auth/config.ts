@@ -3,7 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { GradlyDb } from "@/db/runtime";
+import type { GradmyDb } from "@/db/runtime";
 import * as schema from "@/db/schema";
 import { authConfig } from "@/lib/env";
 import { queueEmail } from "@/modules/notifications/outbox";
@@ -20,16 +20,16 @@ const validatedPaths = {
   "/reset-password": z.object({ newPassword: resetPasswordSchema.shape.password }),
 } as const;
 
-async function activeUser(db: GradlyDb, id: string) {
+async function activeUser(db: GradmyDb, id: string) {
   const [account] = await db.select({ status: schema.user.status }).from(schema.user)
     .where(eq(schema.user.id, id)).limit(1);
   return account?.status === "active";
 }
 
-export function createAuth(db: GradlyDb) {
+export function createAuth(db: GradmyDb) {
   const { baseURL, secret } = authConfig();
   return betterAuth({
-    appName: "Gradly",
+    appName: "Gradmy",
     baseURL,
     secret,
     trustedOrigins: [baseURL],
@@ -41,7 +41,7 @@ export function createAuth(db: GradlyDb) {
         status: { type: ["active", "suspended"], required: false, defaultValue: "active", input: false },
       },
     },
-    advanced: { useSecureCookies: baseURL.startsWith("https://") },
+    advanced: { database: { joins: true }, useSecureCookies: baseURL.startsWith("https://") },
     session: { cookieCache: { enabled: false } },
     rateLimit: {
       enabled: true,

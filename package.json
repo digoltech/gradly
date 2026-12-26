@@ -72,7 +72,7 @@
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
-    "@commitlint/cli": "^19.8.1",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^19.8.1",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",

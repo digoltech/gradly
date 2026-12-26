@@ -1,15 +1,47 @@
 import Link from "next/link";
-import { PublicHeader } from "@/components/public-header";
 import { PageHeader } from "@/components/page-header";
+import { PublicHeader } from "@/components/public-header";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
 import { listPublishedCourses } from "@/modules/admissions/catalog";
-export const dynamic="force-dynamic";
-export default async function Programs(){
-  const courses=await listPublishedCourses();
-  return <><PublicHeader/><main id="main-content" className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-8">
-    <PageHeader title="Internship programs"/>
-    {!courses.length&&<p className="surface p-5">Applications will open when a program is published.</p>}
-    <div className="grid gap-4 sm:grid-cols-2">{courses.map(course=><Link key={course.id} href={`/programs/${course.slug}`} className="surface grid gap-2 p-5 hover:border-primary">
-      <span className="text-sm text-muted-foreground">{course.category} · {course.durationWeeks} weeks</span><h2 className="text-xl font-semibold">{course.title}</h2><p>{course.description}</p>
-    </Link>)}</div>
-  </main></>;
+import { ProgramCard } from "@/modules/admissions/program-card";
+
+export const dynamic = "force-dynamic";
+
+export default async function Programs() {
+  const courses = await listPublishedCourses();
+  return (
+    <>
+      <PublicHeader />
+      <main id="main-content" className="public-main" data-density="compact">
+        <PageHeader
+          eyebrow="Programs"
+          title="Internship programs"
+          description="Hands-on, mentor-led internships. Each program runs in batches with daily lessons, assignments and a capstone project."
+          actions={
+            <Button asChild variant="outline">
+              <Link href="/inquiry">Ask a question</Link>
+            </Button>
+          }
+        />
+        {courses.length ? (
+          <div className="program-grid">
+            {courses.map((course) => (
+              <ProgramCard key={course.id} course={course} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="No programs are open right now"
+            description="Applications will open when a program is published. Send an inquiry and we will let you know."
+            action={
+              <Button asChild>
+                <Link href="/inquiry">Send an inquiry</Link>
+              </Button>
+            }
+          />
+        )}
+      </main>
+    </>
+  );
 }

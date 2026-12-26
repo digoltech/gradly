@@ -6,13 +6,32 @@ import { safeAuthDestination } from "@/modules/auth/schemas";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   const query = await searchParams;
   const next = safeAuthDestination(query.next);
-  const suffix = next === "/workspace" ? "" : `?next=${encodeURIComponent(next)}`;
-  return <>
-    <PageHeader title="Sign in" description="Open your Gradmy account." />
-    <AccountForm mode="login" next={next} />
-    <p className="text-sm text-muted-foreground">New to Gradmy? <Link className="font-semibold text-primary hover:underline" href={`/register${suffix}`}>Create an account</Link></p>
-  </>;
+  const suffix =
+    next === "/workspace" ? "" : `?next=${encodeURIComponent(next)}`;
+  return (
+    <>
+      <PageHeader
+        eyebrow="Welcome back"
+        title="Sign in"
+        description="Open your Gradmy account to continue."
+      />
+      <AccountForm mode="login" next={next} />
+      <p className="auth-alt">
+        New to Gradmy?{" "}
+        <Link
+          className="font-semibold text-primary hover:underline"
+          href={`/register${suffix}`}
+        >
+          Create an account
+        </Link>
+      </p>
+    </>
+  );
 }

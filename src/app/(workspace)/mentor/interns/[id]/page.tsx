@@ -16,8 +16,8 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
     .innerJoin(batches,eq(batches.id,enrollments.batchId)).where(and(eq(batches.mentorId,actor.id),eq(batches.id,batch.data),eq(internProfiles.id,route.id)));
   if(!row)notFound();
   return <><PageHeader title={row.p.name} description={row.p.internCode}/><section className="surface grid gap-3 p-5">
-    <div className="flex flex-wrap gap-3"><Link className="text-primary underline" href={`/mentor/performance/${row.enrollmentId}`}>Performance</Link>
-      <Link className="text-primary underline" href={`/mentor/completion/${row.enrollmentId}`}>Completion recommendation</Link></div>
+    <nav className="tool-links" aria-label="Intern records"><Link href={`/mentor/performance/${row.enrollmentId}`}>Performance</Link>
+      <Link href={`/mentor/completion/${row.enrollmentId}`}>Completion recommendation</Link></nav>
     <p>{row.p.college} · {row.p.degree} · {row.p.graduationYear}</p><p>{row.state.replaceAll("_"," ")}</p><p className="whitespace-pre-wrap">{row.p.skills}</p>
   </section></>;
 }

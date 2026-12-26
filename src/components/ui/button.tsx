@@ -10,7 +10,6 @@ const buttonStyles = cva(
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         secondary: "glass-button",
-        glass: "glass-button",
         outline: "border border-border bg-card text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
         danger: "bg-destructive text-destructive-foreground hover:bg-destructive/90",

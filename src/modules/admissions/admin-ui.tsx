@@ -5,11 +5,13 @@ import { and,asc,desc,eq,inArray,sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { applicationDecisions,applicationRevisions,applications,batches,colleges,courses,curriculumVersions,enrollmentEvents,enrollments,inquiries,inquiryEvents,internProfiles,registrationForms,roleGrant,user } from "@/db/schema";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormSection } from "@/components/form-section";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
 import { KeyValueList } from "@/components/key-value-list";
 import { SectionCard } from "@/components/section-card";
 import { StatusBadge } from "@/components/status-badge";
+import { Timeline } from "@/components/timeline";
 import { AdmissionReportPage } from "./report-ui";
 import { reportName } from "./reports";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ import { adminForm } from "./actions";
 import { AdmissionForm,ResumeDownload } from "./form";
 import { Select,Text,options,type Option } from "./fields";
 import { enrollmentStates,id } from "./rules";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const db=getDb;
 const inquiryStatuses=["new","contacted","interested","registered","enrolled","closed"] as const;
@@ -60,7 +63,7 @@ async function Registration(){
         value={forms[0]?.extraFields.map(x=>x.label+(x.required?"*":"")).join("\n")}/>
     </AdmissionForm>
     <AdmissionForm action={adminForm} label="Save college"><Hidden intent="college"/>
-      <Text name="name" label="College name" required/><label><input type="checkbox" name="archived"/> Archive this college</label>
+      <Text name="name" label="College name" required/><Checkbox name="archived" label="Archive this college"/>
     </AdmissionForm>
     <DataTable title="Colleges" filterKeys={["status"]} columns={[{ key: "name", label: "College" }, { key: "status", label: "Status", status: true }]}
       rows={collegeList.map(college => ({ id: college.id, cells: { name: college.name, status: college.archived ? "Archived" : "Active" } }))}
@@ -76,22 +79,33 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
     if(!isNew&&!row)notFound();
     const versions=row?await db().select().from(curriculumVersions).where(eq(curriculumVersions.courseId,row.id)).orderBy(desc(curriculumVersions.version)):[];
     return <><PageHeader title={row?.title||"New course"}/>
-      <AdmissionForm action={adminForm} label="Save course"><Hidden intent="course" keyId={row?.id}/>
-        <Text label="Course title" name="title" value={row?.title} required/><Text label="Public slug" name="slug" value={row?.slug} required/>
-        <Text label="Category" name="category" value={row?.category} required/><Text label="Duration in weeks" name="durationWeeks" value={row?.durationWeeks} type="number" required/>
-        <Text label="Description" name="description" value={row?.description} area required/><Text label="Objectives" name="objectives" value={row?.objectives} area required/>
-        <Text label="Prerequisites" name="prerequisites" value={row?.prerequisites} area/><Text label="Technology stack" name="stack" value={row?.stack}/>
-        <Text label="Completion requirements" name="completionRules" value={row?.completionRules} area/><Text label="Thumbnail URL" name="thumbnail" value={row?.thumbnail} type="url"/>
-        <Text label="Registration opens" name="opensOn" type="date" value={row?.opensOn}/><Text label="Registration closes" name="closesOn" type="date" value={row?.closesOn}/>
-        <Select label="Status" name="status" options={options(["draft","published","archived"])} value={row?.status||"draft"} required/>
-        {row&&<label><input type="checkbox" name="duplicate"/> Save as a new draft. Enter a different slug.</label>}
+      <AdmissionForm action={adminForm} id="course-editor" label="Save course" sticky
+        note={row?"Published changes show on the public programs page.":"New courses start as drafts until you publish them."}
+        actions={row&&<ConfirmDialog trigger="Save as new draft" triggerVariant="secondary" formId="course-editor" confirmName="duplicate" confirmValue="on"
+          title="Save a copy as a new draft?" confirmLabel="Create draft copy"
+          description={<>This leaves <strong>{row.title}</strong> unchanged and saves these fields as a separate draft course. Give the copy a different public slug first.</>}/>}>
+        <Hidden intent="course" keyId={row?.id}/>
+        <FormSection title="Basics" description="How the course appears in the catalog and on applications.">
+          <Text label="Course title" name="title" value={row?.title} required/><Text label="Public slug" name="slug" value={row?.slug} required hint="Used in the link, e.g. /programs/full-stack-web."/>
+          <Text label="Category" name="category" value={row?.category} required/><Text label="Duration in weeks" name="durationWeeks" value={row?.durationWeeks} type="number" required/>
+          <Select label="Status" name="status" options={options(["draft","published","archived"])} value={row?.status||"draft"} required hint="Archived courses stop taking applications."/>
+          <Text label="Thumbnail URL" name="thumbnail" value={row?.thumbnail} type="url"/>
+        </FormSection>
+        <FormSection title="Content" description="What interns learn and what they need before joining." columns={1}>
+          <Text label="Description" name="description" value={row?.description} area required/><Text label="Objectives" name="objectives" value={row?.objectives} area required/>
+          <Text label="Prerequisites" name="prerequisites" value={row?.prerequisites} area/><Text label="Technology stack" name="stack" value={row?.stack}/>
+          <Text label="Completion requirements" name="completionRules" value={row?.completionRules} area/>
+        </FormSection>
+        <FormSection title="Registration window" description="Applications are accepted between these dates.">
+          <Text label="Registration opens" name="opensOn" type="date" value={row?.opensOn}/><Text label="Registration closes" name="closesOn" type="date" value={row?.closesOn}/>
+        </FormSection>
       </AdmissionForm>
-      {row&&<Link className="text-primary underline" href={`/admin/courses/${row.id}/curriculum`}>Open curriculum editor</Link>}
+      {row&&<div><Button asChild variant="outline"><Link href={`/admin/courses/${row.id}/curriculum`}>Open curriculum editor</Link></Button></div>}
       {row&&<AdmissionForm action={adminForm} label="Save curriculum"><Hidden intent="curriculum" keyId={row.id}/>
         <h2 className="font-semibold">Curriculum versions</h2>
         <p className="text-sm">{versions.map(x=>`Version ${x.version} · ${x.publishedAt?"Published":"Draft"}`).join(" · ")}</p>
         <Text name="overview" label="Curriculum overview" value={versions[0]?.overview} required area/>
-        <label><input type="checkbox" name="publish"/> Publish this version</label>
+        <Checkbox name="publish" label="Publish this version"/>
       </AdmissionForm>}
     </>;
   }
@@ -103,17 +117,31 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
       .innerJoin(courses,eq(courses.id,curriculumVersions.courseId)).where(sql`${curriculumVersions.publishedAt} is not null`).limit(250)]);
     return <><PageHeader title={row?.label||"New batch"} actions={row?<Button asChild variant="outline"><Link href={`/admin/batches/${row.id}/enrollments`}>View enrollments</Link></Button>:undefined}/>
       {!mentors.length&&<p className="status-panel">Invite a mentor under Staff & access before saving a batch.</p>}
-      <AdmissionForm action={adminForm} label="Save batch"><Hidden intent="batch" keyId={row?.id}/>
-        <Text label="Batch name" name="label" value={row?.label} required/><Select label="Course" name="courseId" value={row?.courseId} options={programs} required/>
-        <Select label="Published curriculum" name="curriculumId" value={row?.curriculumId??""} options={[{value:"",label:"Pick later for a draft"},...versions.map(x=>({value:x.id,label:`${x.title} · v${x.version}`}))]}/>
-        <Select label="Mentor" name="mentorId" value={row?.mentorId??""} options={mentors} required/>
-        <Text label="Start date" name="startsOn" type="date" value={row?.startsOn} required/><Text label="End date" name="endsOn" type="date" value={row?.endsOn} required/>
-        <Text label="Capacity" name="capacity" type="number" value={row?.capacity} required/><Text label="Timezone" name="timeZone" value={row?.timeZone||"Asia/Kolkata"} required/>
-        <Select label="Mode" name="mode" value={row?.mode??"remote"} options={options(["remote","onsite","hybrid"])} required/>
-        <Text label="Recurring schedule" name="schedule" value={row?.schedule} required/><Text label="Holidays" name="holidays" value={row?.holidays} area/>
-        <Text label="Policy" name="policy" value={row?.policy} area/><Text label="Joining instructions and first activity" name="joiningInstructions" value={row?.joiningInstructions} area required/>
-        <Select label="Batch status" name="status" value={row?.status??"draft"} options={options(["draft","upcoming","active","completed","archived"])} required/>
-        {row&&<label><input type="checkbox" name="duplicate"/> Save as a new draft with a different batch name.</label>}
+      <AdmissionForm action={adminForm} id="batch-editor" label="Save batch" sticky
+        note={row?"Interns see schedule and joining changes on their next visit.":"Draft batches stay hidden from applicants."}
+        actions={row&&<ConfirmDialog trigger="Save as new draft" triggerVariant="secondary" formId="batch-editor" confirmName="duplicate" confirmValue="on"
+          title="Save a copy as a new draft batch?" confirmLabel="Create draft copy"
+          description={<>This leaves <strong>{row.label}</strong> and its enrollments unchanged. Give the copy a different batch name first.</>}/>}>
+        <Hidden intent="batch" keyId={row?.id}/>
+        <FormSection title="Basics" description="Course, curriculum and the mentor who runs this batch.">
+          <Text label="Batch name" name="label" value={row?.label} required/><Select label="Course" name="courseId" value={row?.courseId} options={programs} required/>
+          <Select label="Published curriculum" name="curriculumId" value={row?.curriculumId??""} options={[{value:"",label:"Pick later for a draft"},...versions.map(x=>({value:x.id,label:`${x.title} · v${x.version}`}))]}/>
+          <Select label="Mentor" name="mentorId" value={row?.mentorId??""} options={mentors} required/>
+          <Select label="Batch status" name="status" value={row?.status??"draft"} options={options(["draft","upcoming","active","completed","archived"])} required/>
+        </FormSection>
+        <FormSection title="Schedule" description="Dates, time zone and the weekly rhythm.">
+          <Text label="Start date" name="startsOn" type="date" value={row?.startsOn} required/><Text label="End date" name="endsOn" type="date" value={row?.endsOn} required/>
+          <Text label="Timezone" name="timeZone" value={row?.timeZone||"Asia/Kolkata"} required hint="IANA name, e.g. Asia/Kolkata."/>
+          <Text label="Recurring schedule" name="schedule" value={row?.schedule} required/>
+          <div className="form-wide"><Text label="Holidays" name="holidays" value={row?.holidays} area/></div>
+        </FormSection>
+        <FormSection title="Capacity and mode">
+          <Text label="Capacity" name="capacity" type="number" value={row?.capacity} required/>
+          <Select label="Mode" name="mode" value={row?.mode??"remote"} options={options(["remote","onsite","hybrid"])} required/>
+        </FormSection>
+        <FormSection title="Policy and joining" description="Shown to interns when they join." columns={1}>
+          <Text label="Policy" name="policy" value={row?.policy} area/><Text label="Joining instructions and first activity" name="joiningInstructions" value={row?.joiningInstructions} area required/>
+        </FormSection>
       </AdmissionForm>
     </>;
   }
@@ -122,7 +150,7 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
       <Text name="name" label="Full name" required/><Text name="email" label="Email" type="email" required/><Text name="phone" label="Phone"/><Text name="college" label="College"/>
       <Select name="source" label="Source" options={options(["website","referral","phone","walk-in","other"])} required/>
       <Select name="courseId" label="Course" options={[empty,...await courseOptions()]}/><Text name="message" label="Inquiry" area required/>
-      <label><input type="checkbox" name="consent" required/> Contact consent was recorded.</label>
+      <Checkbox name="consent" required label="Contact consent was recorded."/>
     </AdmissionForm></>;
     const [row]=await db().select({inquiry:inquiries,course:courses.title}).from(inquiries).leftJoin(courses,eq(courses.id,inquiries.courseId)).where(eq(inquiries.id,item));
     if(!row)notFound();
@@ -140,7 +168,7 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
         <Select name="status" label="Status" options={options(inquiryStatuses)} value={x.status} required/>
         <Text name="followUp" label="Follow-up date" type="date" value={x.followUp}/>
         <Text name="note" label="Contact note or closing reason" area/>
-        {!x.applicationId&&<label><input type="checkbox" name="convert"/> Link or create a draft for the verified applicant</label>}
+        {!x.applicationId&&<Checkbox name="convert" label="Link or create a draft for the verified applicant"/>}
       </AdmissionForm>
       <Card><h2 className="font-semibold">Contact history</h2>{history.map(h=><div key={h.id}><time className="text-xs">{formatDate(h.createdAt)}</time><p className="whitespace-pre-wrap">{h.note}</p></div>)}</Card>
     </>;
@@ -188,19 +216,24 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
     const rows=await db().select({record:enrollments,batch:batches.label,course:batches.courseId}).from(enrollments)
       .innerJoin(batches,eq(batches.id,enrollments.batchId)).where(eq(enrollments.profileId,item)).orderBy(desc(enrollments.createdAt));
     const history=rows.length?await db().select().from(enrollmentEvents).where(inArray(enrollmentEvents.enrollmentId,rows.map(x=>x.record.id))).orderBy(desc(enrollmentEvents.createdAt)).limit(100):[];
-    return <><PageHeader title={profile.name} description={`${profile.internCode} · ${profile.college}`}/><Card>
-      <p>{profile.degree} · {profile.graduationYear}</p><p>{profile.phone}</p><p className="whitespace-pre-wrap">{profile.skills}</p>
-    </Card>{await Promise.all(rows.map(async({record,batch,course})=><Card key={record.id}>
-      <h2 className="font-semibold">{batch}</h2><p>{show(record.state)} · {record.startsOn} to {record.endsOn}</p>
-      <Link className="text-primary" href={`/admin/applications/${record.applicationId}`}>Review original application</Link>
-      {history.filter(event=>event.enrollmentId===record.id).map(event=><div key={event.id} className="rounded-lg bg-muted p-3 text-sm"><time>{formatDate(event.createdAt)}</time><p>{show(event.detail.previousState)} → {show(event.detail.newState)} · {event.detail.previousEnd} → {event.detail.newEnd}</p><p>{event.detail.reason}</p></div>)}
+    return <><PageHeader title={profile.name} breadcrumbs={[{label:"Intern directory",href:"/admin/interns"},{label:profile.name}]}
+      context={[profile.internCode,profile.college]}/>
+      <SectionCard title="Profile" headingLevel={2}>
+        <KeyValueList items={[{label:"Degree",value:`${profile.degree} · ${profile.graduationYear}`},{label:"Phone",value:profile.phone},{label:"Portfolio",value:profile.portfolio},{label:"Skills",value:profile.skills}]}/>
+      </SectionCard>
+      {await Promise.all(rows.map(async({record,batch,course})=><SectionCard key={record.id} title={batch} headingLevel={2}
+        description={`${record.startsOn} to ${record.endsOn}`} action={<StatusBadge status={record.state}/>}>
+      <div><Button asChild variant="outline"><Link href={`/admin/applications/${record.applicationId}`}>Review original application</Link></Button></div>
+      <Timeline empty="No enrollment changes yet." items={history.filter(event=>event.enrollmentId===record.id).map(event=>({id:event.id,time:formatDate(event.createdAt),
+        title:<>{show(event.detail.previousState)} → {show(event.detail.newState)}{event.detail.previousEnd!==event.detail.newEnd&&<> · ends {event.detail.newEnd}</>}</>,
+        meta:event.detail.reason,tone:event.detail.newState==="active"?"lime":["discontinued","terminated"].includes(event.detail.newState)?"orange":"blue"}))}/>
       {["upcoming","active","extended","on_hold"].includes(record.state)&&<AdmissionForm action={adminForm} label="Update enrollment">
         <Hidden intent="enrollment" keyId={record.id}/><Select name="batchId" label="Batch" value={record.batchId} options={await batchOptions(course)} required/>
         <Text name="endsOn" label="End date" type="date" value={record.endsOn} required/>
         <Select name="state" label="Enrollment status" value={record.state} options={options(enrollmentStates.filter(state=>!["completed","discontinued","terminated"].includes(state)))} required/>
         <Text name="reason" label="Reason for change" required area/>
       </AdmissionForm>}
-    </Card>))}</>;
+    </SectionCard>))}</>;
   }
   notFound();
 }

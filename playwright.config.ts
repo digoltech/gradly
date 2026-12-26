@@ -1,26 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
-import { parseEnv } from "node:util";
+import { testDatabaseUrl } from "./tests/test-database";
 
-function testDatabaseUrl() {
-  const local = existsSync(".env.local") ? parseEnv(readFileSync(".env.local", "utf8")) : {};
-  const url = process.env.TEST_DATABASE_URL || local.TEST_DATABASE_URL;
-  if (!url) return undefined;
-  if (!/^\/gradmy_test(?:_[a-z0-9]+)?$/.test(new URL(url).pathname)) {
-    throw new Error("Playwright requires an isolated gradmy_test database.");
-  }
-  return url;
-}
-
-const port = Number(process.env.GRADMY_E2E_PORT ?? "3130");
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Choose a valid GRADMY_E2E_PORT.");
+const port = Number(process.env.GRADLY_E2E_PORT ?? "3130");
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Choose a valid GRADLY_E2E_PORT.");
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
   reporter: "list",
   workers: 1, // Browser scenarios share one isolated database.
   use: { ...devices["Desktop Chrome"], baseURL },
+  projects: [
+    { name: "e2e", testDir: "./tests/e2e" },
+    // Screenshot baselines are OS-specific, so they run on demand (npm run test:visual), not in the default suite.
+    { name: "visual", testDir: "./tests/visual" },
+  ],
   webServer: {
     command: `node ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
@@ -32,8 +25,9 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl() ?? "",
       RELOOP_API_KEY: "",
       EMAIL_FROM: "",
-      BETTER_AUTH_SECRET: "gradmy-isolated-playwright-key-only",
-      CRON_SECRET: "gradmy-isolated-playwright-jobs-only",
+      BETTER_AUTH_SECRET: "gradly-isolated-playwright-key-only",
+      CRON_SECRET: "gradly-isolated-playwright-jobs-only",
+      GRADMY_UI_KIT: "1", // Serves the synthetic /dev/ui kit for visual and accessibility checks.
     },
   },
 });

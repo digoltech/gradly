@@ -2,7 +2,12 @@ import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck"
 import { UsersThreeIcon } from "@phosphor-icons/react/dist/ssr/UsersThree";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { BackLink } from "@/components/back-link";
 import { Brand } from "@/components/brand";
+import { FormSection, SaveBar } from "@/components/form-section";
+import { Checkbox, CheckboxGroup, ToggleChip } from "@/components/ui/checkbox";
+import { Select, Text } from "@/modules/admissions/fields";
 import { BarChart, BarList } from "@/components/charts";
 import { ChipFilter } from "@/components/chip-filter";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -39,8 +44,10 @@ const columns = [
 ];
 
 /** Dev-only kitchen sink: every Phase 1 primitive on one page, for visual review in light and dark. */
-export default function UiKit() {
-  if (process.env.NODE_ENV === "production") notFound();
+export default async function UiKit() {
+  await connection(); // Render per request so the guard reads runtime env, not build-time env.
+  // Synthetic data only. Hidden in production unless the Playwright test server opts in.
+  if (process.env.NODE_ENV === "production" && process.env.GRADMY_UI_KIT !== "1") notFound();
   return <main id="main-content" className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-8">
     <div className="flex items-center justify-between gap-4"><Brand /><ThemeToggle /></div>
     <PageHeader eyebrow="Design system" title="Gradmy UI kit" context={["Phase 1", "Foundation"]}
@@ -91,6 +98,27 @@ export default function UiKit() {
 
     <DataTable title="Applications" columns={columns} rows={rows} filterKeys={["course", "status"]} mobileCards
       bulkActions={<><Button variant="lime">Approve</Button><Button variant="ghost" className="text-white hover:bg-white/10">Reject</Button></>} />
+
+    <SectionCard title="Form sections" description="FormSection, Checkbox, CheckboxGroup, ToggleChip, SaveBar" id="form-sections">
+      <BackLink href="/dev/ui">Back to batches</BackLink>
+      <form className="grid">
+        <FormSection title="Basics" description="Name and course shown to interns.">
+          <Text name="kit-batch" label="Batch name" required value="FSE-2027-Q1"/>
+          <Select name="kit-course" label="Course" options={[{value:"fs",label:"Full-stack Web"},{value:"da",label:"Data Analytics"}]} value="fs" required/>
+          <Text name="kit-notes" label="Joining instructions" area hint="Shown on the intern's first day." value=""/>
+        </FormSection>
+        <FormSection title="Schedule" description="Working days and policies.">
+          <fieldset className="grid gap-2 form-wide"><legend className="text-sm font-semibold">Working days</legend>
+            <div className="flex flex-wrap gap-2">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d,i)=><ToggleChip key={d} name="kit-day" value={i} defaultChecked={i<5} label={d}/>)}</div></fieldset>
+          <Checkbox name="kit-late" label="Accept late submissions" description="Interns can still submit after the deadline; submissions are marked late."/>
+          <Checkbox name="kit-checkout" label="Enable check-out" defaultChecked/>
+          <div className="form-wide"><CheckboxGroup legend="Interns to allocate" hint="Leave all unchecked to assign the whole batch." scroll>
+            {["Aarav Patel","Diya Verma","Rohan Kulkarni","Isha Reddy","Kabir Mehta","Meera Iyer","Arjun Rao"].map(n=><Checkbox key={n} name="kit-intern" value={n} label={n}/>)}
+          </CheckboxGroup></div>
+        </FormSection>
+        <SaveBar note="Changes apply to new allocations only."><Button variant="secondary">Save draft</Button><Button>Save batch</Button></SaveBar>
+      </form>
+    </SectionCard>
 
     <div className="grid gap-4 lg:grid-cols-2">
       <SectionCard title="Forms" id="forms">

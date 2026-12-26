@@ -1,11 +1,26 @@
 "use client";
 
+import Link from "next/link";
+import { StatusScreen } from "@/components/status-screen";
 import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
-  return <main id="main-content" className="mx-auto grid max-w-2xl justify-items-start gap-3 px-4 py-16">
-    <h1 className="text-3xl font-bold">This page could not load</h1>
-    <p className="text-muted-foreground">Try again in a moment.</p>
-    <Button onClick={reset}>Try again</Button>
-  </main>;
+  return (
+    <main id="main-content" className="status-screen">
+      <StatusScreen
+        code="Oops"
+        tone="orange"
+        title="This page could not load"
+        description="Something went wrong on our side. Try again in a moment."
+        actions={
+          <>
+            <Button onClick={reset}>Try again</Button>
+            <Button asChild variant="outline">
+              <Link href="/">Go to Gradmy</Link>
+            </Button>
+          </>
+        }
+      />
+    </main>
+  );
 }

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
@@ -6,71 +5,170 @@ import { CertificateIcon } from "@phosphor-icons/react/dist/ssr/Certificate";
 import { ClipboardTextIcon } from "@phosphor-icons/react/dist/ssr/ClipboardText";
 import { KanbanIcon } from "@phosphor-icons/react/dist/ssr/Kanban";
 import { PublicHeader } from "@/components/public-header";
+import { SignatureCard } from "@/components/signature-card";
 import { Button } from "@/components/ui/button";
+import { listPublishedCourses } from "@/modules/admissions/catalog";
+import { ProgramCard } from "@/modules/admissions/program-card";
 
-const pillars = [
-  { title: "Structured Learning", description: "Follow week-by-week curricula, release schedules, and track completed lessons.", icon: BookOpenTextIcon, tone: "blue" },
-  { title: "Hands-On Assignments", description: "Submit code, links, or files and iterate quickly on actionable mentor feedback.", icon: ClipboardTextIcon, tone: "emerald" },
-  { title: "Team Capstones", description: "Collaborate with teammates, clear blockers, hit milestones, and demo live.", icon: KanbanIcon, tone: "amber" },
-  { title: "Verified Growth", description: "Transparent attendance, scorecards, recommendations, and issued certificates.", icon: CertificateIcon, tone: "violet" },
+export const dynamic = "force-dynamic";
+
+const steps = [
+  {
+    title: "Choose a program",
+    description:
+      "Compare tracks by duration and stack, or send us a question first.",
+  },
+  {
+    title: "Apply in minutes",
+    description:
+      "Create an account, fill in five short steps and upload your resume.",
+  },
+  {
+    title: "Learn and build",
+    description:
+      "Daily lessons, assignments with mentor feedback and a team capstone.",
+  },
+  {
+    title: "Graduate verified",
+    description:
+      "Attendance, scorecards and an issued certificate on completion.",
+  },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  // Marketing page: if the catalogue can't be read, the rest of the page still renders with a link to /programs.
+  const courses = await listPublishedCourses().catch(() => []);
   return (
     <>
       <PublicHeader />
-      <main id="main-content" className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-8 sm:py-16">
-        <section className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="flex flex-col justify-center gap-6 py-2">
-            <div className="w-fit rounded-xl bg-white/95 p-2 shadow-sm dark:bg-white/95">
-              <Image src="/brand/logo-with-tagline.png" alt="Gradmy — Tech, Learn, Grow" width={210} height={73} priority className="h-auto w-[190px] sm:w-[220px]" />
-            </div>
-            <h1 className="max-w-2xl text-[clamp(2.5rem,5.8vw,4.15rem)] font-bold leading-[1.01] tracking-tight">
-              Learn. Build.<br /><span className="text-primary">Evolve.</span>
+      <main id="main-content" className="public-main">
+        <section className="public-hero" aria-labelledby="home-title">
+          <div className="grid gap-6">
+            <span className="stack-chip w-fit" data-tone="blue">
+              Gradmy internship programs
+            </span>
+            <h1 id="home-title" className="public-hero-title">
+              Learn. Build.
+              <br />
+              <span className="text-primary">Evolve.</span>
             </h1>
-            <p className="max-w-md text-base leading-7 text-muted-foreground">
-              Explore internship programs, apply in minutes, and track your learning, projects, and feedback from one fast Gradmy workspace.
+            <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              Explore internship programs, apply in minutes, and track your
+              learning, projects and feedback from one Gradmy workspace.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button asChild><Link href="/programs" className="inline-flex items-center gap-2">Browse programs <ArrowRightIcon size={16} weight="bold" aria-hidden="true" /></Link></Button>
-              <Button asChild variant="outline"><Link href="/application/status">Application status</Link></Button>
+              <Button asChild>
+                <Link
+                  href="/programs"
+                  className="inline-flex items-center gap-2"
+                >
+                  Browse programs{" "}
+                  <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/application/status">Application status</Link>
+              </Button>
             </div>
           </div>
-          <div className="gradmy-hero flex-col items-start justify-between gap-8 p-8 sm:p-10">
-            <span className="gradmy-hero-pill">Gradmy Internship Portal</span>
-            <div className="grid gap-3">
-              <h2 className="text-2xl font-bold leading-tight sm:text-3xl">Everything from inquiry to alumni — in one place.</h2>
-              <p className="text-sm leading-6 text-white/85">
-                Built for interns, mentors, admins, and management teams who want clarity without spreadsheet clutter.
-              </p>
-            </div>
-            <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-white/12 p-3.5 backdrop-blur-sm">
-                <p className="text-2xl font-bold">4</p>
-                <p className="text-xs text-white/80">Role Workspaces</p>
-              </div>
-              <div className="rounded-xl bg-white/12 p-3.5 backdrop-blur-sm">
-                <p className="text-2xl font-bold">100%</p>
-                <p className="text-xs text-white/80">Tracked Progress</p>
-              </div>
-              <div className="col-span-2 rounded-xl bg-white/12 p-3.5 backdrop-blur-sm sm:col-span-1">
-                <p className="text-2xl font-bold">Live</p>
-                <p className="text-xs text-white/80">Mentor Feedback</p>
-              </div>
-            </div>
+          <div className="public-hero-bento" aria-label="What you get">
+            <SignatureCard
+              tone="blue"
+              eyebrow="Structured learning"
+              icon={BookOpenTextIcon}
+              headingLevel={2}
+              title="Week-by-week curriculum"
+              meta="Lessons release on schedule and your progress is saved as you go."
+            />
+            <SignatureCard
+              tone="orange"
+              eyebrow="Assignments"
+              icon={ClipboardTextIcon}
+              value="Live"
+              meta="Mentor feedback"
+            />
+            <SignatureCard
+              tone="lime"
+              eyebrow="Capstone"
+              icon={KanbanIcon}
+              value="Team"
+              meta="Projects and demos"
+            />
+            <SignatureCard
+              tone="carbon"
+              eyebrow="Certificates"
+              icon={CertificateIcon}
+              className="col-span-2"
+              title="Verified on completion"
+              meta="Attendance, scorecards and recommendations in one record."
+            />
           </div>
         </section>
 
-        <section aria-label="Platform capabilities" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map(({ title, description, icon: Icon, tone }) => (
-            <div key={title} className="landing-bento-card" data-tone={tone}>
-              <span className="stat-tile-icon" aria-hidden="true">
-                <Icon size={20} weight="duotone" aria-hidden="true" />
-              </span>
-              <h2 className="text-base font-semibold">{title}</h2>
-              <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+        <section className="public-section" aria-labelledby="programs-title">
+          <div className="public-section-head">
+            <div className="grid gap-1">
+              <p className="text-eyebrow text-primary">Programs</p>
+              <h2 id="programs-title" className="public-section-title">
+                Open for applications
+              </h2>
             </div>
-          ))}
+            <Button asChild variant="outline">
+              <Link href="/programs">View all programs</Link>
+            </Button>
+          </div>
+          {courses.length ? (
+            <div className="program-grid">
+              {courses.slice(0, 3).map((course) => (
+                <ProgramCard key={course.id} course={course} headingLevel={3} />
+              ))}
+            </div>
+          ) : (
+            <p className="section-card text-sm text-muted-foreground">
+              New batches are being planned. Send an inquiry and we will tell
+              you when applications open.
+            </p>
+          )}
+        </section>
+
+        <section className="public-section" aria-labelledby="how-title">
+          <div className="grid gap-1">
+            <p className="text-eyebrow text-primary">How it works</p>
+            <h2 id="how-title" className="public-section-title">
+              From inquiry to certificate
+            </h2>
+          </div>
+          <ol className="how-steps">
+            {steps.map((step) => (
+              <li key={step.title} className="how-step">
+                <h3 className="text-base font-semibold">{step.title}</h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {step.description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="public-cta" aria-labelledby="cta-title">
+          <div className="grid gap-2">
+            <h2 id="cta-title" className="public-section-title">
+              Not sure which program fits?
+            </h2>
+            <p className="max-w-xl text-sm leading-6 text-white/85 sm:text-base">
+              Tell us about your background and goals. Our team replies with the
+              program that fits you best.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/inquiry"
+              className="signature-action"
+              data-style="lime"
+            >
+              Send an inquiry
+            </Link>
+          </div>
         </section>
       </main>
     </>

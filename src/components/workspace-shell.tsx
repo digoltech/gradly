@@ -585,7 +585,7 @@ function ProfileMenu({
         }
       }}
     >
-      <summary className="workspace-profile" aria-label="Profile menu">
+      <summary className="workspace-profile">
         <span className="workspace-avatar" aria-hidden="true">
           {initials(name)}
         </span>
@@ -600,6 +600,7 @@ function ProfileMenu({
           aria-hidden="true"
           className="hidden text-muted-foreground sm:block"
         />
+        <span className="sr-only">Profile menu</span>
       </summary>
       <div className="workspace-popover right-0 w-64">
         <div className="mb-1 border-b border-border px-3 py-2">

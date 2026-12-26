@@ -11,6 +11,7 @@ import { editApplication } from "@/modules/admissions/actions";
 import { AdmissionForm,ResumeControls } from "@/modules/admissions/form";
 import { Select,Text,options } from "@/modules/admissions/fields";
 import { id,isEditable } from "@/modules/admissions/rules";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const titles=["Personal details","Education","Professional details","Internship preferences","Documents and declaration"];
 export default async function Application({searchParams}:{searchParams:Promise<{application?:string;step?:string}>}){
@@ -78,7 +79,7 @@ export default async function Application({searchParams}:{searchParams:Promise<{
           <dt className="font-semibold capitalize">{key==="graduationYear"?"Graduation year":key}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd>
         </div>)}</dl>
         {forms[0]?.extraFields.map((field,index)=><Text key={field.label} name={`extra${index}`} label={field.label} required={field.required}/>)}
-        <label className="flex gap-3 text-sm"><input name="consent" type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-[var(--brand-blue)]"/> I confirm these details are accurate and agree to their use to review my internship application.</label>
+        <Checkbox name="consent" required label="I confirm these details are accurate and agree to their use to review my internship application."/>
       </>}
     </AdmissionForm>
   </>;

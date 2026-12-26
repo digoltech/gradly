@@ -23,14 +23,15 @@ import { closureAction } from "./actions";
 import { defaultTitles,documentFields,previewDocument } from "./documents";
 import { enrollmentRecord,latestRubric,ongoing,performanceEvidence } from "./performance";
 import { latestRecommendation } from "./service";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const pretty=(value:string)=>value.replaceAll("_"," ");
 const empty={label:"All",value:""};
-const links="text-primary underline underline-offset-2";
+const links="font-semibold text-primary hover:underline";
 
 function Score({components,overall}:{components:ScoreComponent[];overall:number|null}){
   return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-    <SignatureCard tone="blue" eyebrow="Overall score" headingLevel={3} value={overall===null?"—":(overall/100).toFixed(1)+"%"}
+    <SignatureCard tone="blue" eyebrow="Overall score" headingLevel={3} value={overall===null?"—":(overall/100).toFixed(2)+"%"}
       meta={overall===null?"Provisional · some evidence isn't finalized yet":"Weighted across all categories"}/>
     <SectionCard title="By category" headingLevel={3}>
       <ul className="bar-list">{components.map(item=><li key={item.category}>
@@ -147,11 +148,11 @@ export async function ClosureIndex({role,area,batchId,courseId}:{role:Role;area:
       <p>Set the five weights to total 100. Use zero for a category that doesn’t apply.</p>
       <div className="grid gap-3 sm:grid-cols-3">{scoreCategories.map(key=><Text key={key} name={key} label={key[0].toUpperCase()+key.slice(1)+" weight (%)"} type="number" required value={rubric?.weights[key]??0}/>)}</div>
       <Text name="minimum" label="Minimum attendance (%)" value={rubric?.rules.attendance??0} type="number" required/>
-      <label><input name="curriculum" type="checkbox" defaultChecked={rubric?.rules.curriculum??true}/> Require all mandatory lessons</label>
-      <label><input name="requireTasks" type="checkbox" defaultChecked={rubric?.rules.assignments}/> Require finalized assignments</label>
-      <label><input name="requireExams" type="checkbox" defaultChecked={rubric?.rules.assessments}/> Require published assessments</label>
-      <label><input name="requireProjects" type="checkbox" defaultChecked={rubric?.rules.projects}/> Require approved projects</label>
-      <label><input name="requireFeedback" type="checkbox" defaultChecked={rubric?.rules.feedback??true}/> Require mentor feedback</label>
+      <Checkbox name="curriculum" defaultChecked={rubric?.rules.curriculum??true} label="Require all mandatory lessons"/>
+      <Checkbox name="requireTasks" defaultChecked={rubric?.rules.assignments} label="Require finalized assignments"/>
+      <Checkbox name="requireExams" defaultChecked={rubric?.rules.assessments} label="Require published assessments"/>
+      <Checkbox name="requireProjects" defaultChecked={rubric?.rules.projects} label="Require approved projects"/>
+      <Checkbox name="requireFeedback" defaultChecked={rubric?.rules.feedback??true} label="Require mentor feedback"/>
     </AdmissionForm>}
     {area==="documents"&&<Panel><h2 className="font-semibold">Document templates</h2><p>Available placeholders ({documentFields}). Wrap each in double braces.</p>
       <div className="flex flex-wrap gap-3">{documentKind.enumValues.map(kind=><Link className={links} key={kind} href={"/admin/documents/templates?kind="+kind}>{defaultTitles[kind]}</Link>)}</div></Panel>}

@@ -17,6 +17,7 @@ import { PrivateUpload,TaskDownload } from "@/modules/daily/task-file";
 import { assessmentAction } from "./actions";
 import { AttemptForm } from "./attempt-form";
 import { eligibleExam,examScope,internQuestions } from "./service";
+import { BackLink } from "@/components/back-link";
 
 export async function InternAssessments({selected,allocationId,attemptId,attemptPage=false}:{
   selected?:string;allocationId?:string;attemptId?:string;attemptPage?:boolean;
@@ -63,7 +64,7 @@ export async function InternAssessments({selected,allocationId,attemptId,attempt
     ]);
     const canAnswer=chosen.state==="in_progress"&&eligibleExam(scope,now);
     return <><PageHeader title={exam.title} description={"Attempt "+chosen.number+" · Deadline "+formatDate(chosen.deadline,scope.batch.timeZone)}/>
-      <Link className="text-primary underline" href={base+selectedQuery}>Back to assessment</Link>
+      <BackLink href={base+selectedQuery}>Back to assessment</BackLink>
       {chosen.state==="in_progress"?<>
         {canAnswer&&chosen.deadline>now&&items.some(item=>item.kind==="coding"||item.kind==="practical")&&<PrivateUpload scope={{attemptId:chosen.id}}/>}
         {(canAnswer||chosen.deadline<=now)?<AttemptForm key={chosen.id} attemptId={chosen.id} initialVersion={record.answerVersion} initialAnswers={record.answers}

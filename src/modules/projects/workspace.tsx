@@ -22,6 +22,8 @@ import { loadInternPage,Meta,Panel,SafeMarkdown } from "@/modules/daily/ui";
 import { PrivateUpload,TaskDownload } from "@/modules/daily/task-file";
 import { projectAction } from "./actions";
 import { projectRoster,projectScope,projectTotal,projectWritable } from "./service";
+import { Checkbox } from "@/components/ui/checkbox";
+import { BackLink } from "@/components/back-link";
 
 type Role="admin"|"mentor";
 const format=(state:string)=>state.replaceAll("_"," ");
@@ -74,7 +76,7 @@ export async function ProjectIndex({role,selected,batchId,status,issue,create=fa
     <Select name="batch" label="Batch" value={choice.id} options={choices.map(x=>({value:x.id,label:x.label}))}/>
     {!create&&<><Select name="status" label="Status" value={status} options={[none,...options(projectState.enumValues)]}/>
       <Select name="issue" label="Progress filter" value={issue} options={[none,{value:"blockers",label:"Open blockers"},{value:"overdue",label:"Overdue milestones"}]}/></>}
-    <Button variant="glass" type="submit">Apply filters</Button>
+    <Button variant="secondary" type="submit">Apply filters</Button>
   </form>;
   if(create){
     const [templates,roster,[batch]]=await Promise.all([
@@ -92,10 +94,10 @@ export async function ProjectIndex({role,selected,batchId,status,issue,create=fa
           <Text name="dueOn" label="Final due date" type="date" value={batch.endsOn} required/></div>
           <h2 className="font-semibold">Members and responsibilities</h2><p className="text-sm">Select one intern for an individual project or several for a shared project.</p>
           {roster.map(member=><div className="grid gap-2 rounded-lg border border-border p-3" key={member.id}>
-            <label><input type="checkbox" name="member" value={member.id}/> {member.name}</label>
+            <Checkbox name="member" value={member.id} label={<>{member.name}</>}/>
             <Text name={"role-"+member.id} label={"Responsibility for "+member.name}/>
           </div>)}
-          <label><input type="checkbox" name="publish"/> Assign project now</label>
+          <Checkbox name="publish" label="Assign project now"/>
         </AdmissionForm>}
     </>;
   }
@@ -113,8 +115,8 @@ export async function ProjectIndex({role,selected,batchId,status,issue,create=fa
     .having(issue==="overdue"?sql`count(*) filter (where ${projectMilestones.state}<>'completed' and ${projectMilestones.dueOn}<${today}::date)>0`:undefined)
     .orderBy(asc(projects.dueOn),asc(projects.id)).limit(100);
   return <><PageHeader title="Projects" description={choice.label}/>
-    <div className="flex flex-wrap gap-4"><Link className="text-primary underline" href={base+"/new?batch="+choice.id}>Create project</Link>
-      {role==="admin"&&<Link className="text-primary underline" href="/admin/project-library">Project library</Link>}</div>
+    <div className="flex flex-wrap gap-2"><Button asChild><Link href={base+"/new?batch="+choice.id}>Create project</Link></Button>
+      {role==="admin"&&<Button asChild variant="outline"><Link href="/admin/project-library">Project library</Link></Button>}</div>
     <ProjectTable scopeFilters={picker} key={JSON.stringify([choice.id, status, issue])} list={list}
       context={[choice.label, selectedStatus && format(selectedStatus), issue === "blockers" ? "Open blockers" : issue === "overdue" ? "Overdue milestones" : ""].filter(Boolean).join(" · ")}
       link={id => `${base}/${id}`} empty="No matching projects." />
@@ -166,14 +168,14 @@ export async function ProjectDetail({projectId,role,selected,area="overview"}:{p
     const [draft]=role&&latest&&project.state==="submitted"?await db.select().from(projectEvaluations)
       .where(eq(projectEvaluations.attemptId,latest.id)):[];
     return <><PageHeader title={area==="review"?"Project review":"Project submissions"} description={project.title}/>
-      <Link className="text-primary underline" href={path+query}>Back to project</Link>
+      <BackLink href={path+query}>Back to project</BackLink>
       {canWrite&&area==="submissions"&&<>
         <Panel><h2 className="font-semibold">Required deliverables</h2><SafeMarkdown body={template.deliverables}/></Panel>
         <PrivateUpload scope={{projectId}}/>
         <AdmissionForm action={projectAction} label="Submit project"><Meta intent="submission" fields={{projectId}}/>
           <Text name="note" label="Submission note" area/>
           <Text name="links" label="Repository, demo or document links (one per line)" area/>
-          {files.map(file=><label key={file.id}><input type="checkbox" name="file" value={file.id}/> {file.name}</label>)}
+          {files.map(file=><Checkbox key={file.id} name="file" value={file.id} label={<>{file.name}</>}/>)}
         </AdmissionForm>
       </>}
       {!attempts.length&&<p>No final submissions yet.</p>}
@@ -182,7 +184,7 @@ export async function ProjectDetail({projectId,role,selected,area="overview"}:{p
         const individual=evaluation?.contributions.find(x=>x.enrollmentId===enrollmentId);
         return <Panel key={attempt.id}>
           <h2 className="font-semibold">Attempt {attempt.number}</h2><p className="whitespace-pre-wrap">{attempt.note}</p>
-          {attempt.links.map(link=><a key={link} className="break-all text-primary underline" href={link} target="_blank" rel="noreferrer">{link}</a>)}
+          {attempt.links.map(link=><a key={link} className="break-all font-semibold text-primary hover:underline" href={link} target="_blank" rel="noreferrer">{link}</a>)}
           {attempt.fileIds.map((fileId,index)=><TaskDownload key={fileId} workFileId={fileId} label={"Download file "+(index+1)}/>)}
           {evaluation&&<>
             <p className="font-semibold">{evaluation.revisionBy?"Revision due "+evaluation.revisionBy:"Approved"} · {evaluation.marks}/{projectTotal(template)}</p>
@@ -213,7 +215,7 @@ export async function ProjectDetail({projectId,role,selected,area="overview"}:{p
         <Text name="feedback" label="Feedback for the team" value={draft?.feedback} area/>
         <Text name="privateNote" label="Internal reviewer notes" value={draft?.privateNote} area/>
         <Text name="revisionBy" label="Revision deadline (leave blank to approve)" type="date" value={draft?.revisionBy}/>
-        <label><input name="publish" type="checkbox"/> Publish evaluation to the team</label>
+        <Checkbox name="publish" label="Publish evaluation to the team"/>
       </AdmissionForm>}
     </>;
   }

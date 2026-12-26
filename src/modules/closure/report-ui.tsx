@@ -34,7 +34,7 @@ async function FiltersForm({viewer,query,path,kind}:{viewer:Viewer;query:Record<
     <Select name="batch" label="Batch" value={filters.batch} options={[all,...batchList.map(x=>({value:x.id,label:x.label}))]}/>
     <Text name="college" label="College (exact)" value={filters.college}/>
     <Text name="from" label="Period from" type="date" value={filters.from}/><Text name="to" label="Period to" type="date" value={filters.to}/>
-    <Button type="submit" variant="glass">Apply filters</Button>
+    <Button type="submit" variant="secondary">Apply filters</Button>
     </TableControls>
   </form>;
 }

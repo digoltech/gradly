@@ -1,14 +1,16 @@
 "use client";
+import { SaveBar } from "@/components/form-section";
 import { UploadSimpleIcon } from "@phosphor-icons/react/dist/ssr/UploadSimple";
 import { startTransition,useActionState,useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { Result } from "./actions";
 
-export function AdmissionForm({action,children,label="Save",id,bare=false,variant,className,actions,hideSubmit=false}:{id?:string;action:(old:Result|null,data:FormData)=>Promise<Result>;children:React.ReactNode;label?:string;
+export function AdmissionForm({action,children,label="Save",id,bare=false,variant,className,actions,hideSubmit=false,sticky=false,note}:{id?:string;action:(old:Result|null,data:FormData)=>Promise<Result>;children:React.ReactNode;label?:string;
   /** Render without the card surface, e.g. inside a signature card. */bare?:boolean;variant?:"primary"|"outline"|"carbon"|"lime"|"secondary"|"danger";className?:string;
   /** Extra submit buttons beside the default one; the clicked button's name/value is sent. */actions?:React.ReactNode;
-  /** Hide the default submit button, e.g. when a ConfirmDialog submits the form. */hideSubmit?:boolean}){
+  /** Hide the default submit button, e.g. when a ConfirmDialog submits the form. */hideSubmit?:boolean;
+  /** Long editors: keep the buttons and the result message in a sticky save bar. */sticky?:boolean;note?:React.ReactNode}){
   const router=useRouter();
   const [state,send,pending]=useActionState(action,null);
   useEffect(()=>{
@@ -24,9 +26,12 @@ export function AdmissionForm({action,children,label="Save",id,bare=false,varian
     startTransition(()=>send(data));
   }}>
     <fieldset disabled={pending} className="grid min-w-0 gap-4">{children}
-      {!hideSubmit&&<div className={actions?"flex flex-wrap gap-2":undefined}><Button type="submit" variant={variant} className={bare&&!actions?"w-full sm:w-auto":undefined} aria-busy={pending}>{pending?"Saving…":label}</Button>{actions}</div>}
+      {sticky?<SaveBar note={state?<span role={state.success?"status":"alert"} className={state.success?"text-success":"text-destructive"}>{state.message}</span>:note}>
+          {actions}{!hideSubmit&&<Button type="submit" variant={variant} aria-busy={pending}>{pending?"Saving…":label}</Button>}
+        </SaveBar>
+        :!hideSubmit&&<div className={actions?"flex flex-wrap gap-2":undefined}><Button type="submit" variant={variant} className={bare&&!actions?"w-full sm:w-auto":undefined} aria-busy={pending}>{pending?"Saving…":label}</Button>{actions}</div>}
     </fieldset>
-    {state&&<p role={state.success?"status":"alert"} className={`whitespace-pre-wrap break-words text-sm font-medium ${bare?"":state.success?"text-success":"text-destructive"}`}>{state.message}</p>}
+    {state&&!sticky&&<p role={state.success?"status":"alert"} className={`whitespace-pre-wrap break-words text-sm font-medium ${bare?"":state.success?"text-success":"text-destructive"}`}>{state.message}</p>}
   </form>;
 }
 

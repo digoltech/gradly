@@ -23,10 +23,10 @@ export default async function Staff({ searchParams }: { searchParams: Promise<Re
       <InvitationForm />
     </section>
     <nav className="flex flex-wrap gap-2" aria-label="Staff records">
-      <Button asChild variant={view === "accounts" ? "glass" : "ghost"}>
+      <Button asChild variant={view === "accounts" ? "secondary" : "ghost"}>
         <Link href="/admin/staff" aria-current={view === "accounts" ? "page" : undefined}>Account directory</Link>
       </Button>
-      <Button asChild variant={view === "invitations" ? "glass" : "ghost"}>
+      <Button asChild variant={view === "invitations" ? "secondary" : "ghost"}>
         <Link href="/admin/staff?view=invitations" aria-current={view === "invitations" ? "page" : undefined}>Staff invitations</Link>
       </Button>
     </nav>

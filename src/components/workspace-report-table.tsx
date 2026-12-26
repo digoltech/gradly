@@ -56,7 +56,7 @@ export async function WorkspaceReportTable({ kind, actorId, path, query, view, e
       {statuses[kind] && <Select name="status" label="Status" value={filters.status}
         options={[{ value: "", label: "All" }, ...options(statuses[kind])]} />}
       {kind === "audit" && <Text name="type" label="Target type" value={filters.type} />}
-      <Button type="submit" variant="glass">Apply filters</Button>
+      <Button type="submit" variant="secondary">Apply filters</Button>
       {activeFilters.length > 0 && <Button asChild variant="ghost"><Link href={view ? `${path}?view=${view}` : path}>Clear filters</Link></Button>}
       </TableControls>
     </form>}

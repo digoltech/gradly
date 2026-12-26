@@ -27,6 +27,7 @@ import { dailyIntern,dailyStaff } from "./actions";
 import { localClock,workingDay } from "./attendance";
 import { assignedBatchIds,readLearning } from "./learning";
 import Markdown from "react-markdown";
+import { Checkbox,ToggleChip } from "@/components/ui/checkbox";
 
 export function Meta({intent,fields={}}:{intent:string;fields?:Record<string,string>}){
   return <><input type="hidden" name="intent" value={intent}/>{Object.entries(fields).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}</>;
@@ -166,13 +167,13 @@ export async function StaffAttendance({role,batchId,date,query}:{role:"admin"|"m
 
     <AdmissionForm action={dailyStaff} label="Save attendance schedule"><Meta intent="attendance-policy" fields={{batchId:batch.id}}/>
       <h2 className="font-semibold">Attendance and release settings</h2>
-      <div className="flex flex-wrap gap-3 text-sm">{weekdays.map((label,day)=><label key={day}><input type="checkbox" name="day" value={day} defaultChecked={policy?.days.includes(day)??(day>=1&&day<=5)}/> {label}</label>)}</div>
+      <fieldset className="grid gap-2"><legend className="text-sm font-semibold">Working days</legend><div className="flex flex-wrap gap-2">{weekdays.map((label,day)=><ToggleChip key={day} name="day" value={day} defaultChecked={policy?.days.includes(day)??(day>=1&&day<=5)} label={label.slice(0,3)} srLabel={label.slice(3)}/>)}</div></fieldset>
       <div className="grid gap-3 sm:grid-cols-3">{[["openAt","Check-in opens",585],["startAt","Work starts",600],["graceAt","Grace ends",615],["cutoffAt","Check-in closes",720],["endAt","Work ends",1140]].map(([key,label,example])=>
         <Text key={key} name={String(key)} label={String(label)} type="time" value={hour(policy?.[key as "openAt"]??Number(example))} required/>)}</div>
       <Text name="holidays" label="Holiday dates (YYYY-MM-DD, one per line)" area value={policy?.holidays.join("\n")}/>
       <Text name="releaseOffset" label="Lesson release offset in days" type="number" value={policy?.releaseOffset??0} required/>
-      <label><input name="checkout" type="checkbox" defaultChecked={policy?.checkout}/> Enable check-out</label>
-      <label><input name="verify" type="checkbox" defaultChecked={policy?.verify}/> Require manual check-in verification</label>
+      <Checkbox name="checkout" defaultChecked={policy?.checkout} label="Enable check-out"/>
+      <Checkbox name="verify" defaultChecked={policy?.verify} label="Require manual check-in verification"/>
     </AdmissionForm>
     <DataTable key={`${batch.id}-${selectedDay}`} title="Attendance roster"
       server={{path:`/${role}/attendance`,page:input.page,pageSize:rosterPageSize,sort:input.sort,source:{
@@ -185,7 +186,7 @@ export async function StaffAttendance({role,batchId,date,query}:{role:"admin"|"m
       <Select name="status" label="Status" value={input.status} options={[{value:"",label:"All"},...options(["present","late","pending","absent","leave"]),{value:"No record",label:"No record"}]}/>
       <Select name="reported" label="Reported status" value={input.reported} options={[{value:"",label:"All"},...options(["present","late","pending","absent","leave"])]}/>
       <input type="hidden" name="sort" value={input.sort.key}/><input type="hidden" name="dir" value={input.sort.direction}/>
-      <Button variant="glass" type="submit">Apply filters</Button>
+      <Button variant="secondary" type="submit">Apply filters</Button>
     </Form>} context={`${batch.label} · ${selectedDay} · ${batch.timeZone}`}
       selectionForm={policy ? { id: "record-attendance", name: "enrollment" } : undefined}
       columns={[{ key: "name", label: "Intern" }, { key: "status", label: "Status", status: true },

@@ -4,6 +4,7 @@ import { publicInquiry } from "@/modules/admissions/actions";
 import { AdmissionForm } from "@/modules/admissions/form";
 import { Select,Text } from "@/modules/admissions/fields";
 import { listPublishedCourses } from "@/modules/admissions/catalog";
+import { Checkbox } from "@/components/ui/checkbox";
 export const dynamic="force-dynamic";
 export default async function Inquiry(){
   const courses=await listPublishedCourses();
@@ -15,7 +16,7 @@ export default async function Inquiry(){
       <Text name="phone" label="Phone" type="tel"/><Text name="college" label="College or university"/>
       <Select name="courseId" label="Program" options={[{value:"",label:"Any program"},...courses.map(x=>({value:x.id,label:x.title}))]}/>
       <Text name="message" label="What would you like to know?" area required/>
-      <label className="text-sm"><input type="checkbox" name="consent" required/> I agree that Gradmy may use these details to respond to my inquiry.</label>
+      <Checkbox name="consent" required label="I agree that Gradmy may use these details to respond to my inquiry."/>
     </AdmissionForm>
   </main></>;
 }

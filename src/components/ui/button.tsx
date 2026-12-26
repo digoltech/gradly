@@ -12,9 +12,11 @@ const buttonStyles = cva(
         secondary: "glass-button",
         outline: "border border-border bg-card text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
-        danger: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        danger:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         lime: "bg-accent text-accent-foreground hover:bg-accent/85",
-        carbon: "bg-brand-carbon text-white hover:bg-brand-carbon/90 focus-visible:outline-brand-carbon",
+        carbon:
+          "bg-brand-carbon text-white hover:bg-brand-carbon/90 focus-visible:outline-brand-carbon",
         orange: "bg-brand-orange text-brand-carbon hover:bg-brand-orange/90",
       },
     },
@@ -22,8 +24,14 @@ const buttonStyles = cva(
   },
 );
 
-export function Button({ asChild, variant, className, type = "button", ...props }:
-  ComponentProps<"button"> & VariantProps<typeof buttonStyles> & { asChild?: boolean }) {
+export function Button({
+  asChild,
+  variant,
+  className,
+  type = "button",
+  ...props
+}: ComponentProps<"button"> &
+  VariantProps<typeof buttonStyles> & { asChild?: boolean }) {
   const classes = cn(buttonStyles({ variant }), className);
   if (asChild) return <Slot className={classes} {...props} />;
   return <button className={classes} type={type} {...props} />;

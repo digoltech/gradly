@@ -285,7 +285,7 @@ export async function AttendancePage({
       {picker}
       {!requestKind && (
         <>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
             <SignatureCard
               tone="lime"
               eyebrow={today ? "Today / Recorded" : "Today / Not checked in"}
@@ -1269,25 +1269,30 @@ export async function LearningPage({
           </article>
           <aside className="grid gap-4 lg:order-1 lg:sticky lg:top-24">
             {progress}
-            <details className="section-card lg:hidden">
-              <summary className="cursor-pointer font-semibold">
-                Course outline
-              </summary>
-              <div className="mt-3">
+            {/* Visibility sits on plain wrappers: .section-card sets display outside Tailwind's layers and would override hidden / lg:hidden. */}
+            <div className="lg:hidden">
+              <details className="section-card">
+                <summary className="cursor-pointer font-semibold">
+                  Course outline
+                </summary>
+                <div className="mt-3">
+                  <LessonOutline
+                    lessons={data.lessons}
+                    current={current.id}
+                    link={link}
+                  />
+                </div>
+              </details>
+            </div>
+            <div className="hidden lg:block">
+              <div className="section-card max-h-[60vh] overflow-y-auto">
+                <h2 className="text-lg font-semibold">Course outline</h2>
                 <LessonOutline
                   lessons={data.lessons}
                   current={current.id}
                   link={link}
                 />
               </div>
-            </details>
-            <div className="section-card hidden max-h-[60vh] overflow-y-auto lg:grid">
-              <h2 className="text-lg font-semibold">Course outline</h2>
-              <LessonOutline
-                lessons={data.lessons}
-                current={current.id}
-                link={link}
-              />
             </div>
           </aside>
         </div>

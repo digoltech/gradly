@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const header = request.headers.get("Authorization") ?? "";
-  if (!header.startsWith("Bearer ")) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
+  if (!header.startsWith("Bearer "))
+    return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
 
   try {
     if (!secretsMatch(header, `Bearer ${cronSecret()}`)) {

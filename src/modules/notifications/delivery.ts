@@ -7,7 +7,8 @@ export function scheduleEmailDelivery() {
   after(async () => {
     try {
       const result = await deliverQueuedEmails(getDb(), 3);
-      if (result.failed) console.error("Gradmy email delivery reported failed messages.");
+      if (result.failed)
+        console.error("Gradmy email delivery reported failed messages.");
     } catch {
       console.error("Gradmy could not process the email outbox.");
     }

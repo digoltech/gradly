@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { decryptEmail, encryptEmail } from "@/lib/crypto";
 import { pageNumber } from "@/lib/pagination";
-import { canAccessWorkspace, hasPermission, workspacePath } from "@/modules/auth/roles";
-import { emailSchema, invitationPath, safeAuthDestination } from "@/modules/auth/schemas";
+import {
+  canAccessWorkspace,
+  hasPermission,
+  workspacePath,
+} from "@/modules/auth/roles";
+import {
+  emailSchema,
+  invitationPath,
+  safeAuthDestination,
+} from "@/modules/auth/schemas";
 
 describe("F01 role and account boundaries", () => {
   it("routes applicants and explicitly granted staff to their own workspaces", () => {

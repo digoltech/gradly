@@ -4,6 +4,19 @@ Phases 1–3 (PR #11) delivered the design system, the intern journey and the st
 
 Visual spec: `references/Ui/` (kit pages 1–10, brand kit), the three design artifacts (admin, management, intern), and `/dev/ui` for the shared components.
 
+## Delivery log
+
+| Package | PR | Notes |
+|---|---|---|
+| 4.1–4.3 | #12, then #13 into `main` | #12 merged into `codex/gradly-phase-1` after #11 had already merged it into `main`, so #13 carried it over |
+| 4.4 Mentor and review | #14 | |
+| 4.5 Staff, settings, audit, closure | #15 | |
+| 4.6 Public and auth | #16 | The `globals.css` conflict resolution dropped its CSS block; restored in 4.8 |
+| 4.7 Intern leftovers | #17 | The `globals.css` conflict resolution dropped its CSS block; restored in 4.8 |
+| 4.8 Quality pass and docs | this PR | Route skeletons, in-shell error and 404 pages, contrast fixes, `ui_guidelines.md` v2 |
+
+Open after 4.8: the Satoshi font decision (still Inter), and browser checks of admin-only screens (no demo admin account).
+
 ## Where things stand
 
 | Area | Status after PR #11 |

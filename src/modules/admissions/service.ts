@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import { admissionDocuments, applicationDecisions, applicationRevisions, applications, auditEvent, batches, courses, curriculumVersions, enrollmentEvents, enrollments, inquiries, inquiryEvents, internProfiles, notification, registrationForms, roleGrant, user } from "@/db/schema";
 import { assertActiveAdmin, lockStaffChanges } from "@/modules/staff/service";
 import { AdmissionError, applicationSteps, isEditable, localDay, occupiedStates, unresolvedStates } from "./rules";
@@ -12,10 +12,10 @@ function requireResult<T>(value: T | undefined | null, message: string): T {
   return value;
 }
 
-export async function serializeAdmissions(tx: GradlyTransaction) {
+export async function serializeAdmissions(tx: GradmyTransaction) {
   await tx.execute(sql`select pg_advisory_xact_lock(50885125)`);
 }
-export async function adminChange<T>(db: GradlyDb, actor: string, operation: (tx: GradlyTransaction) => Promise<T>) {
+export async function adminChange<T>(db: GradmyDb, actor: string, operation: (tx: GradmyTransaction) => Promise<T>) {
   return db.transaction(async tx => {
     await lockStaffChanges(tx);
     await assertActiveAdmin(tx, actor);
@@ -23,10 +23,10 @@ export async function adminChange<T>(db: GradlyDb, actor: string, operation: (tx
     return operation(tx);
   });
 }
-export async function audit(tx: GradlyTransaction, actor: string, action: string, type: string, targetId: string) {
+export async function audit(tx: GradmyTransaction, actor: string, action: string, type: string, targetId: string) {
   await tx.insert(auditEvent).values({ actorId: actor, action, targetType: type, targetId });
 }
-export async function applicantChange<T>(db: GradlyDb, actor: string, operation: (tx: GradlyTransaction) => Promise<T>) {
+export async function applicantChange<T>(db: GradmyDb, actor: string, operation: (tx: GradmyTransaction) => Promise<T>) {
   return db.transaction(async tx => {
     await lockStaffChanges(tx);
     const [account] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, actor), eq(user.status, "active"), eq(user.emailVerified, true)));
@@ -38,7 +38,7 @@ export async function applicantChange<T>(db: GradlyDb, actor: string, operation:
 export function courseAvailable(course: typeof courses.$inferSelect, today = localDay()) {
   return course.status === "published" && (!course.opensOn || course.opensOn <= today) && (!course.closesOn || course.closesOn >= today);
 }
-export async function saveCourse(db: GradlyDb, actor: string, input: z.infer<typeof courseFields>, courseId?: string) {
+export async function saveCourse(db: GradmyDb, actor: string, input: z.infer<typeof courseFields>, courseId?: string) {
   return adminChange(db, actor, async tx => {
     const values = { ...input, opensOn: input.opensOn || null, closesOn: input.closesOn || null, thumbnail: input.thumbnail || null };
     const [row] = courseId ? await tx.update(courses).set(values).where(eq(courses.id,courseId)).returning()
@@ -48,7 +48,7 @@ export async function saveCourse(db: GradlyDb, actor: string, input: z.infer<typ
     return saved.id;
   });
 }
-export async function saveCurriculum(db: GradlyDb, actor: string, courseId: string, overview: string, publish: boolean) {
+export async function saveCurriculum(db: GradmyDb, actor: string, courseId: string, overview: string, publish: boolean) {
   return adminChange(db,actor,async tx => {
     const [course] = await tx.select({ id:courses.id }).from(courses).where(eq(courses.id,courseId));
     requireResult(course,"Course no longer exists.");
@@ -59,7 +59,7 @@ export async function saveCurriculum(db: GradlyDb, actor: string, courseId: stri
     await audit(tx,actor,publish ? "curriculum.published" : "curriculum.drafted","curriculum",version.id);
   });
 }
-export async function saveBatch(db: GradlyDb, actor: string, input: z.infer<typeof batchFields>, batchId?: string) {
+export async function saveBatch(db: GradmyDb, actor: string, input: z.infer<typeof batchFields>, batchId?: string) {
   return adminChange(db,actor,async tx => {
     if (input.curriculumId) {
       const [version] = await tx.select().from(curriculumVersions).where(and(eq(curriculumVersions.id,input.curriculumId),eq(curriculumVersions.courseId,input.courseId)));
@@ -84,19 +84,19 @@ export async function saveBatch(db: GradlyDb, actor: string, input: z.infer<type
     return row.id;
   });
 }
-export async function recordInquiry(db: GradlyDb, input: z.infer<typeof inquiryFields>) {
+export async function recordInquiry(db: GradmyDb, input: z.infer<typeof inquiryFields>) {
   const [row] = await db.insert(inquiries).values({
     name:input.name,email:input.email,phone:input.phone,college:input.college,source:input.source,message:input.message,
     courseId:input.courseId || null,consentAt:new Date(),
   }).returning({ id:inquiries.id });
   return row.id;
 }
-async function currentForm(tx: GradlyTransaction) {
+async function currentForm(tx: GradmyTransaction) {
   await tx.insert(registrationForms).values({version:1}).onConflictDoNothing();
   const [form] = await tx.select().from(registrationForms).orderBy(desc(registrationForms.version)).limit(1);
   return form;
 }
-async function findOrStart(tx: GradlyTransaction, subject: string, courseId: string) {
+async function findOrStart(tx: GradmyTransaction, subject: string, courseId: string) {
   const [existing] = await tx.select().from(applications).where(and(eq(applications.userId,subject),eq(applications.courseId,courseId),
     inArray(applications.status,["draft","pending","revision"]))).orderBy(desc(applications.createdAt)).limit(1);
   if (existing) return existing.id;
@@ -104,14 +104,14 @@ async function findOrStart(tx: GradlyTransaction, subject: string, courseId: str
   const [row] = await tx.insert(applications).values({userId:subject,courseId,formVersion:form.version}).returning();
   return row.id;
 }
-export async function startApplication(db:GradlyDb,actor:string,courseId:string) {
+export async function startApplication(db:GradmyDb,actor:string,courseId:string) {
   return applicantChange(db,actor,async tx=>{
     const [course] = await tx.select().from(courses).where(eq(courses.id,courseId));
     if (!course || !courseAvailable(course)) throw new AdmissionError("Registration is closed for this course.");
     return findOrStart(tx,actor,courseId);
   });
 }
-export async function updateInquiry(db:GradlyDb,actor:string,inquiryId:string,input:{status:typeof inquiries.$inferSelect.status;followUp:string|null;ownerId:string|null;note:string;convert:boolean}) {
+export async function updateInquiry(db:GradmyDb,actor:string,inquiryId:string,input:{status:typeof inquiries.$inferSelect.status;followUp:string|null;ownerId:string|null;note:string;convert:boolean}) {
   return adminChange(db,actor,async tx=>{
     const [record]=await tx.select().from(inquiries).where(eq(inquiries.id,inquiryId));
     requireResult(record,"Inquiry no longer exists.");
@@ -129,11 +129,11 @@ export async function updateInquiry(db:GradlyDb,actor:string,inquiryId:string,in
     await audit(tx,actor,"inquiry.updated","inquiry",inquiryId);
   });
 }
-export async function applicationOwned(tx:GradlyTransaction,actor:string,id:string) {
+export async function applicationOwned(tx:GradmyTransaction,actor:string,id:string) {
   const [app]=await tx.select().from(applications).where(and(eq(applications.id,id),eq(applications.userId,actor)));
   return requireResult(app,"Application is unavailable.");
 }
-export async function saveStep(db:GradlyDb,actor:string,id:string,step:number,data:Record<string,string>) {
+export async function saveStep(db:GradmyDb,actor:string,id:string,step:number,data:Record<string,string>) {
   return applicantChange(db,actor,async tx=>{
     const app=await applicationOwned(tx,actor,id);
     if(!isEditable(app.status)||step>app.step) throw new AdmissionError("This application step is unavailable.");
@@ -148,7 +148,7 @@ export async function saveStep(db:GradlyDb,actor:string,id:string,step:number,da
     await tx.update(applications).set({draft:{...app.draft,...values},batchId,step:Math.max(app.step,step+1),updatedAt:new Date()}).where(eq(applications.id,id));
   });
 }
-export async function submitApplication(db:GradlyDb,actor:string,id:string,extras:Record<string,string>,consent:boolean) {
+export async function submitApplication(db:GradmyDb,actor:string,id:string,extras:Record<string,string>,consent:boolean) {
   return applicantChange(db,actor,async tx=>{
     const app=await applicationOwned(tx,actor,id);
     if(app.status==="pending") return;
@@ -172,7 +172,7 @@ export async function submitApplication(db:GradlyDb,actor:string,id:string,extra
     await audit(tx,actor,"application.submitted","application",id);
   });
 }
-async function eligibleBatch(tx:GradlyTransaction,batchId:string,courseId:string) {
+async function eligibleBatch(tx:GradmyTransaction,batchId:string,courseId:string) {
   const [batch]=await tx.select().from(batches).where(eq(batches.id,batchId));
   if(!batch||batch.courseId!==courseId||!batch.curriculumId||!batch.mentorId||!["upcoming","active"].includes(batch.status)||batch.endsOn<localDay(batch.timeZone))
     throw new AdmissionError("Choose an eligible open batch with a mentor and published curriculum.");
@@ -183,7 +183,7 @@ async function eligibleBatch(tx:GradlyTransaction,batchId:string,courseId:string
   if(occupied.length>=batch.capacity) throw new AdmissionError("The selected batch is full.");
   return {...batch,curriculumId:batch.curriculumId};
 }
-export async function decideApplication(db:GradlyDb,actor:string,id:string,input:{status:"approved"|"rejected"|"revision";batchId:string;note:string;internal:string}) {
+export async function decideApplication(db:GradmyDb,actor:string,id:string,input:{status:"approved"|"rejected"|"revision";batchId:string;note:string;internal:string}) {
   return adminChange(db,actor,async tx=>{
     const [app]=await tx.select().from(applications).where(eq(applications.id,id));
     requireResult(app,"Application is unavailable.");
@@ -211,7 +211,7 @@ export async function decideApplication(db:GradlyDb,actor:string,id:string,input
     await audit(tx,actor,`application.${input.status}`,"application",id);
   });
 }
-export async function changeEnrollment(db:GradlyDb,actor:string,id:string,input:{batchId:string;endsOn:string;state:(typeof enrollmentStates)[number];reason:string}) {
+export async function changeEnrollment(db:GradmyDb,actor:string,id:string,input:{batchId:string;endsOn:string;state:(typeof enrollmentStates)[number];reason:string}) {
   return adminChange(db,actor,async tx=>{
     const [row]=await tx.select().from(enrollments).innerJoin(batches,eq(batches.id,enrollments.batchId)).where(eq(enrollments.id,id));
     if(!row) throw new AdmissionError("Enrollment is unavailable.");

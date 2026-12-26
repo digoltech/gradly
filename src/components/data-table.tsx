@@ -17,7 +17,7 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 const localPageSize = 15;
 const show = (value: string | number | null | undefined) => value == null || value === "" ? "—" : value;
 
-export function DataTable({ title, context, columns, rows, rowActions, selectionForm, controls, scopeFilters, searchControl, filterKeys = [], appliedFilters = [], server, empty = "No records yet." }: {
+export function DataTable({ title, context, columns, rows, rowActions, selectionForm, controls, scopeFilters, searchControl, filterKeys = [], appliedFilters = [], server, empty = "No records yet.", bulkActions, mobileCards = false, selectable = true }: {
   title: string;
   context?: string;
   columns: TableColumn[];
@@ -31,6 +31,12 @@ export function DataTable({ title, context, columns, rows, rowActions, selection
   appliedFilters?: string[];
   server?: { path: string; sort: TableSort; page: number; pageSize: number; source: ExportSource };
   empty?: string;
+  /** Shown in the carbon bulk bar while rows are selected (kit p8). */
+  bulkActions?: ReactNode;
+  /** Render rows as stacked cards below 640px instead of a scrolling table. */
+  mobileCards?: boolean;
+  /** Read-only lists (management) hide row checkboxes. */
+  selectable?: boolean;
 }) {
   const heading = useId();
   const [search, setSearch] = useState("");
@@ -94,12 +100,18 @@ export function DataTable({ title, context, columns, rows, rowActions, selection
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {selected.length > 0 && <Button variant="ghost" onClick={() => setSelected([])}>Clear selection</Button>}
-        <Button variant="glass" disabled={!totalCount} aria-haspopup="dialog" onClick={() => setExportOpen(true)}>
+        <Button variant="outline" disabled={!totalCount} aria-haspopup="dialog" onClick={() => setExportOpen(true)}>
           <Download size={16} aria-hidden="true" /> Download
         </Button>
       </div>
     </div>
+    {selected.length > 0 && <div className="data-table-bulk" role="region" aria-label="Bulk actions">
+      <span className="font-semibold">{selected.length} selected</span>
+      <div className="flex flex-wrap items-center gap-2">
+        {bulkActions}
+        <Button variant="ghost" className="data-table-bulk-clear" onClick={() => setSelected([])}>Clear selection</Button>
+      </div>
+    </div>}
     {controls}
     {!server && <TableControls search={searchControl ?? <TableSearch label={`Search ${title.toLowerCase()}`} value={search}
       onChange={event => { setSearch(event.target.value); setLocalPage(1); }} />}>
@@ -121,15 +133,15 @@ export function DataTable({ title, context, columns, rows, rowActions, selection
     {filters.length > 0 && <ul className="data-table-chips" aria-label="Applied filters">
       {filters.map(filter => <li key={filter}>{filter}</li>)}
     </ul>}
-    <div className="data-table-scroll" tabIndex={0} role="region" aria-label={`${title} rows`}>
+    <div className={cn("data-table-scroll", mobileCards && "data-table-scroll-cards")} data-selectable={selectable} tabIndex={0} role="region" aria-label={`${title} rows`}>
       <table className="w-full text-left text-sm" style={{ minWidth: columns.length * 144 + (rowActions ? 240 : 48) }}>
         <thead><tr>
-          <th scope="col" className="data-table-check">
+          {selectable && <th scope="col" className="data-table-check">
             <label>
               <input type="checkbox" aria-label="Select all rows on this page" checked={allVisible} disabled={!visible.length}
                 ref={element => { if (element) element.indeterminate = someVisible && !allVisible; }} onChange={togglePage} />
             </label>
-          </th>
+          </th>}
           {columns.map(column => {
             const direction = sort?.key === column.key ? sort.direction : undefined;
             const nextSort: TableSort = { key: column.key, direction: direction === "asc" ? "desc" : "asc" };
@@ -145,18 +157,18 @@ export function DataTable({ title, context, columns, rows, rowActions, selection
         </tr></thead>
         <tbody>
           {visible.map(row => <tr key={row.id} data-selected={selection.has(row.id)}>
-            <td className="data-table-check"><label><input type="checkbox" checked={selection.has(row.id)}
-              aria-label={`Select ${show(row.cells[columns[0].key])}`} onChange={() => toggle(row.id)} /></label></td>
+            {selectable && <td className="data-table-check"><label><input type="checkbox" checked={selection.has(row.id)}
+              aria-label={`Select ${show(row.cells[columns[0].key])}`} onChange={() => toggle(row.id)} /></label></td>}
             {columns.map((column, index) => {
               const value = show(row.cells[column.key]);
-              return <td key={column.key} className={cn("data-table-cell", index === 0 && "font-semibold")}>
+              return <td key={column.key} data-label={column.label} className={cn("data-table-cell", index === 0 && "font-semibold")}>
                 {index === 0 && row.href ? <Link href={row.href} className="text-primary hover:underline">{value}</Link>
                   : column.status && value !== "—" ? <StatusBadge status={String(value)} /> : value}
               </td>;
             })}
             {rowActions && <td className="data-table-cell">{rowActions[row.id]}</td>}
           </tr>)}
-          {visible.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(rowActions))} className="px-5 py-10 text-center text-muted-foreground">
+          {visible.length === 0 && <tr><td colSpan={columns.length + Number(selectable) + Number(Boolean(rowActions))} className="px-5 py-10 text-center text-muted-foreground">
             {filters.length ? "No records match these filters." : page > 1 ? "No records on this page." : empty}
           </td></tr>}
         </tbody>

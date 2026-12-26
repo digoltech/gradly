@@ -11,8 +11,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const next = safeAuthDestination(query.next);
   const suffix = next === "/workspace" ? "" : `?next=${encodeURIComponent(next)}`;
   return <>
-    <PageHeader title="Sign in" description="Open your Gradly account." />
+    <PageHeader title="Sign in" description="Open your Gradmy account." />
     <AccountForm mode="login" next={next} />
-    <p className="text-sm text-muted-foreground">New to Gradly? <Link className="font-semibold text-primary hover:underline" href={`/register${suffix}`}>Create an account</Link></p>
+    <p className="text-sm text-muted-foreground">New to Gradmy? <Link className="font-semibold text-primary hover:underline" href={`/register${suffix}`}>Create an account</Link></p>
   </>;
 }

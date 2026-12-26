@@ -2,10 +2,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq,sql } from "drizzle-orm";
+import { and,eq,sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { colleges, enrollments, internProfiles, registrationForms } from "@/db/schema";
+import { colleges, enrollments, internProfiles, registrationForms, user } from "@/db/schema";
 import { digest } from "@/lib/crypto";
 import { requireIdentity,requireWorkspace } from "@/modules/auth/server";
 import { AdmissionError,batchFields,courseFields,day,enrollmentStates,id,inquiryFields } from "./rules";
@@ -146,19 +146,31 @@ export async function adminForm(_:Result|null,form:FormData):Promise<Result>{
 export async function updateIntern(_:Result|null,form:FormData):Promise<Result>{
   const actor=await requireIdentity();
   try {
-    await applicantChange(getDb(),actor.id,async tx=>{
-      const [profile]=await tx.select().from(internProfiles).where(eq(internProfiles.userId,actor.id));
-      if(!profile)throw new AdmissionError("An approved enrollment is required.");
-      if(form.get("intent")==="acknowledge"){
+    const db = getDb();
+    if (form.get("intent") === "acknowledge") {
+      await applicantChange(db,actor.id,async tx=>{
         const key=id.parse(form.get("id"));
-        const [row]=await tx.select().from(enrollments).where(eq(enrollments.id,key));
-        if(!row||row.profileId!==profile.id||!["upcoming","active","extended","on_hold"].includes(row.state))throw new AdmissionError("Enrollment is unavailable.");
+        const [row]=await tx.select({id:enrollments.id,state:enrollments.state,acknowledgedAt:enrollments.acknowledgedAt})
+          .from(enrollments).innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId))
+          .where(and(eq(enrollments.id,key),eq(internProfiles.userId,actor.id)));
+        if(!row||!["upcoming","active","extended","on_hold"].includes(row.state))throw new AdmissionError("Enrollment is unavailable.");
         if(!row.acknowledgedAt)await tx.update(enrollments).set({acknowledgedAt:new Date()}).where(eq(enrollments.id,key));
-      }else{
-        const data=z.object({phone:z.string().trim().min(7).max(40),skills:z.string().trim().min(1).max(6000),portfolio:z.union([z.url({protocol:/^https?$/}),z.literal("")])}).parse(Object.fromEntries(form));
-        await tx.update(internProfiles).set(data).where(eq(internProfiles.id,profile.id));
-      }
-    });
-    revalidatePath("/intern","layout");return good("Saved.");
+      });
+      revalidatePath("/intern");
+      revalidatePath("/intern/onboarding");
+    } else {
+      const data=z.object({phone:z.string().trim().min(7).max(40),skills:z.string().trim().min(1).max(6000),portfolio:z.union([z.url({protocol:/^https?$/}),z.literal("")])}).parse(Object.fromEntries(form));
+      // Hold the active account row through this single-statement profile update.
+      // A concurrent suspension must serialize with the edit.
+      const account=db.select({id:user.id}).from(user)
+        .where(and(eq(user.id,actor.id),eq(user.status,"active"),eq(user.emailVerified,true))).for("share");
+      const [updated]=await db.update(internProfiles).set(data)
+        .where(eq(internProfiles.userId,account)).returning({id:internProfiles.id});
+      if(!updated)throw new AdmissionError("An approved enrollment and active account are required.");
+      revalidatePath("/intern/profile");
+      revalidatePath(`/admin/interns/${updated.id}`);
+      revalidatePath(`/mentor/interns/${updated.id}`);
+    }
+    return good("Saved.");
   }catch(error){return failure(error);}
 }

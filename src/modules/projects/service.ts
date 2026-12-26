@@ -1,5 +1,5 @@
 import { and,asc,desc,eq,inArray,sql } from "drizzle-orm";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { batches,enrollments,internProfiles,notification,projectActivity,projectAttempts,projectEvaluations,projectMembers,projectMilestones,projects,projectTemplates,workFiles,type Contribution } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { adminChange,applicantChange,audit } from "@/modules/admissions/service";
@@ -11,7 +11,7 @@ type Template=typeof projectTemplates.$inferSelect;
 type TemplateInput=Omit<typeof projectTemplates.$inferInsert,"id"|"seriesId"|"version"|"createdBy"|"createdAt">;
 type Project=typeof projects.$inferSelect;
 
-export async function saveTemplate(db:GradlyDb,actor:string,input:TemplateInput,previous?:string){
+export async function saveTemplate(db:GradmyDb,actor:string,input:TemplateInput,previous?:string){
   return adminChange(db,actor,async tx=>{
     const [source]=previous?await tx.select().from(projectTemplates).where(eq(projectTemplates.id,previous)):[];
     if(previous&&!source)throw new AdmissionError("Template unavailable.");
@@ -26,7 +26,7 @@ export async function saveTemplate(db:GradlyDb,actor:string,input:TemplateInput,
 type ProjectInput={templateId:string;batchId:string;title:string;instructions:string;startsOn:string;dueOn:string;
   members:{enrollmentId:string;responsibility:string}[];publish:boolean};
 
-export async function createProject(db:GradlyDb,actor:string,input:ProjectInput){
+export async function createProject(db:GradmyDb,actor:string,input:ProjectInput){
   return staffChange(db,actor,input.batchId,async(tx,batch)=>{
     const {members,publish,...fields}=input;
     const ids=[...new Set(members.map(x=>x.enrollmentId))];
@@ -71,18 +71,18 @@ export function projectWritable(scope:Awaited<ReturnType<typeof projectScope>>,n
     day<=enrollment.endsOn&&day<=(project.revisionDueOn??project.dueOn);
 }
 
-async function alertMembers(tx:GradlyTransaction,project:Project,title:string,body=project.title){
+async function alertMembers(tx:GradmyTransaction,project:Project,title:string,body=project.title){
   const recipients=await tx.selectDistinct({userId:internProfiles.userId}).from(projectMembers)
     .innerJoin(enrollments,eq(enrollments.id,projectMembers.enrollmentId)).innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId))
     .where(eq(projectMembers.projectId,project.id));
   if(recipients.length)await tx.insert(notification).values(recipients.map(({userId})=>({userId,title,body})));
 }
-async function activity(tx:GradlyTransaction,projectId:string,actorId:string,kind:typeof projectActivity.$inferSelect.kind,body:string,link?:string){
+async function activity(tx:GradmyTransaction,projectId:string,actorId:string,kind:typeof projectActivity.$inferSelect.kind,body:string,link?:string){
   if(link&&!linkAllowed(link))throw new AdmissionError("Use a valid HTTPS or HTTP reference.");
   await tx.insert(projectActivity).values({projectId,actorId,kind,body,link});
 }
 
-async function staffProject<T>(db:GradlyDb,actor:string,batchId:string,projectId:string,run:(tx:GradlyTransaction,project:Project,zone:string)=>Promise<T>){
+async function staffProject<T>(db:GradmyDb,actor:string,batchId:string,projectId:string,run:(tx:GradmyTransaction,project:Project,zone:string)=>Promise<T>){
   return staffChange(db,actor,batchId,async(tx,batch)=>{
     const [project]=await tx.select().from(projects).where(and(eq(projects.id,projectId),eq(projects.batchId,batch.id)));
     if(!project)throw new AdmissionError("Project unavailable.");
@@ -90,7 +90,7 @@ async function staffProject<T>(db:GradlyDb,actor:string,batchId:string,projectId
   });
 }
 
-export async function projectStatus(db:GradlyDb,actor:string,batchId:string,projectId:string,publish:boolean){
+export async function projectStatus(db:GradmyDb,actor:string,batchId:string,projectId:string,publish:boolean){
   return staffProject(db,actor,batchId,projectId,async(tx,project)=>{
     if(publish?project.state!=="draft":project.state!=="completed")throw new AdmissionError("This project cannot change to that state.");
     if(publish){
@@ -105,7 +105,7 @@ export async function projectStatus(db:GradlyDb,actor:string,batchId:string,proj
   });
 }
 
-export async function internUpdate(db:GradlyDb,actor:string,id:string,kind:"update"|"blocker",body:string,link?:string,now=new Date()){
+export async function internUpdate(db:GradmyDb,actor:string,id:string,kind:"update"|"blocker",body:string,link?:string,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const scope=await projectScope(tx,actor,id);
     if(!projectWritable(scope,now))throw new AdmissionError("This project is closed for updates.");
@@ -115,7 +115,7 @@ export async function internUpdate(db:GradlyDb,actor:string,id:string,kind:"upda
   });
 }
 
-export async function mentorActivity(db:GradlyDb,actor:string,batchId:string,id:string,body:string,blockerId?:string){
+export async function mentorActivity(db:GradmyDb,actor:string,batchId:string,id:string,body:string,blockerId?:string){
   return staffProject(db,actor,batchId,id,async(tx,project)=>{
     if(["draft","archived"].includes(project.state))throw new AdmissionError("This project does not accept activity.");
     if(blockerId){
@@ -128,9 +128,9 @@ export async function mentorActivity(db:GradlyDb,actor:string,batchId:string,id:
   });
 }
 
-export async function recordMilestone(db:GradlyDb,actor:string,id:string,milestoneId:string,state:typeof projectMilestones.$inferSelect.state,
+export async function recordMilestone(db:GradmyDb,actor:string,id:string,milestoneId:string,state:typeof projectMilestones.$inferSelect.state,
   staff?:{batchId:string;dueOn:string;ownerId:string|null},now=new Date()){
-  const save=async(tx:GradlyTransaction,project:Project,memberId?:string)=>{
+  const save=async(tx:GradmyTransaction,project:Project,memberId?:string)=>{
     const [item]=await tx.select().from(projectMilestones).where(and(eq(projectMilestones.id,milestoneId),eq(projectMilestones.projectId,id)));
     if(!item||["archived","completed","submitted"].includes(project.state)||(item.ownerId&&memberId&&item.ownerId!==memberId))
       throw new AdmissionError("This milestone is unavailable for editing.");
@@ -167,7 +167,7 @@ export async function recordMilestone(db:GradlyDb,actor:string,id:string,milesto
   });
 }
 
-export async function submitProject(db:GradlyDb,actor:string,id:string,submission:{note:string;links:string[];fileIds:string[]},now=new Date()){
+export async function submitProject(db:GradmyDb,actor:string,id:string,submission:{note:string;links:string[];fileIds:string[]},now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const scope=await projectScope(tx,actor,id),project=scope.project;
     if(project.state==="submitted")return;
@@ -191,7 +191,7 @@ export async function submitProject(db:GradlyDb,actor:string,id:string,submissio
 
 type Review={demoAt:Date|null;demoRecord:string;points:number[];feedback:string;privateNote:string;
   contributions:Contribution[];revisionBy:string|null;publish:boolean};
-export async function evaluateProject(db:GradlyDb,actor:string,batchId:string,id:string,attemptId:string,review:Review,now=new Date()){
+export async function evaluateProject(db:GradmyDb,actor:string,batchId:string,id:string,attemptId:string,review:Review,now=new Date()){
   return staffProject(db,actor,batchId,id,async(tx,project,zone)=>{
     const [attempt]=await tx.select().from(projectAttempts).where(eq(projectAttempts.projectId,id)).orderBy(desc(projectAttempts.number)).limit(1);
     if(project.state!=="submitted"||attempt?.id!==attemptId)throw new AdmissionError("Review the latest submitted attempt.");

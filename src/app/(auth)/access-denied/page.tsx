@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function AccessDenied() {
   return <>
-    <PageHeader title="Access required" description="Open the workspace assigned to your Gradly account." />
+    <PageHeader title="Access required" description="Open the workspace assigned to your Gradmy account." />
     <Button asChild><Link href="/workspace">Go to my workspace</Link></Button>
   </>;
 }

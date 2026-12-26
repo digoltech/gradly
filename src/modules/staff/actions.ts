@@ -21,7 +21,7 @@ function failure(error: unknown): ActionState {
     return { type: "error", message: "This record is unavailable." };
   }
   if (error instanceof ConfigurationError) return { type: "error", message: "Email delivery is not configured." };
-  console.error("Gradly staff action failed.");
+  console.error("Gradmy staff action failed.");
   return { type: "error", message: "The change could not be saved. Try again shortly." };
 }
 

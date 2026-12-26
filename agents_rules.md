@@ -1,4 +1,4 @@
-# Gradly | AI coding agent rules
+# Gradmy | AI coding agent rules
 
 **Version:** 1.0 · **Status:** implementation brief · **Product:** single-company internship management portal
 
@@ -11,7 +11,7 @@ Before changing code, read these four files in order:
 3. `ui_guidelines.md` — visual system, responsive patterns and screen behaviour.
 4. `6_phase_timeline.md` — dependency order, deliverables and completion gates.
 
-The `references/` folder contains the original Gradly brand kit, UI example kit, module specification, macro features, user flows, flowcharts, architecture PDF and SVG/CSS/JSON brand assets. Use the approved **Gradly** identity, not InternFlow or BrightPath. The Markdown files operationalize those specifications; new defaults are listed in `project_features.md`. Use the PDFs to clarify details and the visual examples as design targets. If a material conflict remains, record it and obtain a decision; never silently weaken security or omit scope. User-approved changes supersede these files; update the affected requirements and tests together.
+The `references/` folder contains the original Gradmy brand kit, UI example kit, module specification, macro features, user flows, flowcharts, architecture PDF and SVG/CSS/JSON brand assets. Use the approved **Gradmy** identity, not InternFlow or BrightPath. The Markdown files operationalize those specifications; new defaults are listed in `project_features.md`. Use the PDFs to clarify details and the visual examples as design targets. If a material conflict remains, record it and obtain a decision; never silently weaken security or omit scope. User-approved changes supersede these files; update the affected requirements and tests together.
 
 Do not treat screenshots as working interfaces or sample numbers as real data. All production functionality must be backed by actual authorized operations and persistent data.
 

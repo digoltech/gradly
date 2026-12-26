@@ -103,7 +103,12 @@ export async function dailyStaff(_:Result|null,form:FormData):Promise<Result>{
       }
       default: throw new AdmissionError("Choose a supported action.");
     }
-    refresh();
+    if (f.intent === "draft-curriculum" || f.intent === "lesson" || f.intent === "remove-lesson") {
+      revalidatePath("/admin/courses/[id]/curriculum","page");
+      revalidatePath("/mentor/batches/[id]/curriculum","page");
+    } else {
+      refresh();
+    }
     return {success:true,message:"Saved.",next};
   }catch(error){return errorResult(error);}
 }

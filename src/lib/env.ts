@@ -4,7 +4,7 @@ type DatabaseVariable = "DATABASE_URL" | "DATABASE_MIGRATION_URL" | "TEST_DATABA
 
 export class ConfigurationError extends Error {
   constructor(readonly variable: string) {
-    super(`Gradly configuration is missing or invalid for ${variable}.`);
+    super(`Gradmy configuration is missing or invalid for ${variable}.`);
     this.name = "ConfigurationError";
   }
 }

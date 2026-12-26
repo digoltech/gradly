@@ -11,7 +11,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   const next = safeAuthDestination(query.next);
   const suffix = next === "/workspace" ? "" : `?next=${encodeURIComponent(next)}`;
   return <>
-    <PageHeader title="Create an account" description="Use an email address you can access to verify your Gradly account." />
+    <PageHeader title="Create an account" description="Use an email address you can access to verify your Gradmy account." />
     <AccountForm mode="register" next={next} />
     <p className="text-sm text-muted-foreground">Already have an account? <Link className="font-semibold text-primary hover:underline" href={`/login${suffix}`}>Sign in</Link></p>
   </>;

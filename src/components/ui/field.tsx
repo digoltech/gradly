@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/classes";
 
-export const inputClass = "min-h-11 min-w-0 max-w-full w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+export const inputClass = "min-h-11 min-w-0 max-w-full w-full rounded-[var(--radius-control)] border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export function Field({ label, hint, error, id, className, ...props }: ComponentProps<"input"> & {
   label: string;

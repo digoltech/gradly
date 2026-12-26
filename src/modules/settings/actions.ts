@@ -17,7 +17,7 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
     await updateSettings(getDb(), identity.id, result.data);
   } catch (error) {
     if (error instanceof StaffActionError) return { ok: false, message: "Your account cannot make this change." };
-    console.error("Gradly organization settings update failed.");
+    console.error("Gradmy organization settings update failed.");
     return { ok: false, message: "Settings could not be saved. Try again shortly." };
   }
   revalidatePath("/admin/settings");

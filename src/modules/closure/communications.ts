@@ -1,5 +1,5 @@
 import { and,asc,eq,inArray,isNull,lte,or,sql } from "drizzle-orm";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { allocations,announcementRecipients,announcements,assessmentAllocations,assessments,assignments,attendancePolicies,batches,courses,enrollments,internProfiles,lessonCompletions,lessons,notification,notificationEvents,notificationPreferences,projectMembers,projects,roleGrant,user } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { adminChange,applicantChange,audit,serializeAdmissions } from "@/modules/admissions/service";
@@ -9,7 +9,7 @@ import { lockStaffChanges } from "@/modules/staff/service";
 type Scope=typeof announcements.$inferSelect.scope;
 type AnnouncementInput={scope:Scope;target?:string;title:string;body:string;scheduledAt:Date;draft?:boolean};
 
-async function publish(tx:GradlyTransaction,item:typeof announcements.$inferSelect,now:Date){
+async function publish(tx:GradmyTransaction,item:typeof announcements.$inferSelect,now:Date){
   const participants=await tx.selectDistinct({id:internProfiles.userId}).from(enrollments)
     .innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId)).innerJoin(batches,eq(batches.id,enrollments.batchId))
     .innerJoin(user,eq(user.id,internProfiles.userId)).leftJoin(notificationPreferences,eq(notificationPreferences.userId,user.id))
@@ -29,8 +29,8 @@ async function publish(tx:GradlyTransaction,item:typeof announcements.$inferSele
   }
   await audit(tx,item.authorId,"announcement.published","announcement",item.id);
 }
-export async function saveAnnouncement(db:GradlyDb,actor:string,input:AnnouncementInput,mentor:boolean,now=new Date()){
-  const save=async(tx:GradlyTransaction)=>{
+export async function saveAnnouncement(db:GradmyDb,actor:string,input:AnnouncementInput,mentor:boolean,now=new Date()){
+  const save=async(tx:GradmyTransaction)=>{
     if(input.scope==="course"){
       const [course]=await tx.select().from(courses).where(eq(courses.id,input.target!));
       if(!course)throw new AdmissionError("Select an available course.");
@@ -52,8 +52,8 @@ export async function saveAnnouncement(db:GradlyDb,actor:string,input:Announceme
   }
   return adminChange(db,actor,save);
 }
-export async function archiveAnnouncement(db:GradlyDb,actor:string,id:string,mentor:boolean,batchId?:string){
-  const save=async(tx:GradlyTransaction)=>{
+export async function archiveAnnouncement(db:GradmyDb,actor:string,id:string,mentor:boolean,batchId?:string){
+  const save=async(tx:GradmyTransaction)=>{
     const [row]=await tx.update(announcements).set({archivedAt:new Date()}).where(and(eq(announcements.id,id),isNull(announcements.archivedAt),
       mentor?and(eq(announcements.batchId,batchId!),eq(announcements.authorId,actor)):undefined)).returning();
     if(!row)throw new AdmissionError("Announcement unavailable.");
@@ -66,12 +66,12 @@ export async function archiveAnnouncement(db:GradlyDb,actor:string,id:string,men
   return adminChange(db,actor,save);
 }
 
-export async function saveNotificationPreferences(db:GradlyDb,actor:string,preferences:{announcements:boolean;reminders:boolean}){
+export async function saveNotificationPreferences(db:GradmyDb,actor:string,preferences:{announcements:boolean;reminders:boolean}){
   return applicantChange(db,actor,tx=>tx.insert(notificationPreferences).values({userId:actor,...preferences})
     .onConflictDoUpdate({target:notificationPreferences.userId,set:preferences}));
 }
 
-async function reminderRows(tx:GradlyTransaction,now:Date){
+async function reminderRows(tx:GradmyTransaction,now:Date){
   const cutoff=new Date(now.getTime()+86400000),stamp=now.toISOString(),next=cutoff.toISOString();
   const current=sql`(${stamp}::timestamptz at time zone ${batches.timeZone})::date`;
   const due=sql`coalesce(${allocations.revisionDueAt},${assignments.dueAt})`;
@@ -101,7 +101,7 @@ async function reminderRows(tx:GradlyTransaction,now:Date){
   return [...taskRows.map(row=>({...row,kind:"Assignment"})),...projectRows.map(row=>({...row,kind:"Project"})),...examRows.map(row=>({...row,kind:"Assessment"}))];
 }
 
-async function sendLessonReleases(tx:GradlyTransaction,now:Date){
+async function sendLessonReleases(tx:GradmyTransaction,now:Date){
   const stamp=now.toISOString();
   const localDate=sql`(${stamp}::timestamptz at time zone ${batches.timeZone})::date`;
   const due=sql`${enrollments.startsOn}+greatest(0,${lessons.releaseDay}+coalesce(${attendancePolicies.releaseOffset},0))`;
@@ -129,7 +129,7 @@ async function sendLessonReleases(tx:GradlyTransaction,now:Date){
   return notices;
 }
 
-export async function processCommunications(db:GradlyDb,now=new Date()){
+export async function processCommunications(db:GradmyDb,now=new Date()){
   return db.transaction(async tx=>{
     await lockStaffChanges(tx);
     await serializeAdmissions(tx);
@@ -162,8 +162,8 @@ export async function processCommunications(db:GradlyDb,now=new Date()){
   });
 }
 
-export async function scheduleAnnouncement(db:GradlyDb,actor:string,id:string,scheduledAt:Date,mentor:boolean,batchId?:string,now=new Date()){
-  const save=async(tx:GradlyTransaction)=>{
+export async function scheduleAnnouncement(db:GradmyDb,actor:string,id:string,scheduledAt:Date,mentor:boolean,batchId?:string,now=new Date()){
+  const save=async(tx:GradmyTransaction)=>{
     const [item]=await tx.update(announcements).set({draft:false,scheduledAt}).where(and(eq(announcements.id,id),eq(announcements.draft,true),
       isNull(announcements.archivedAt),isNull(announcements.publishedAt),
       mentor?and(eq(announcements.batchId,batchId!),eq(announcements.authorId,actor)):undefined)).returning();

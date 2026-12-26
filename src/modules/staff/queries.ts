@@ -1,8 +1,8 @@
 import { asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
-import type { GradlyDb } from "@/db/runtime";
+import type { GradmyDb } from "@/db/runtime";
 import { emailOutbox, roleGrant, staffInvitation, user } from "@/db/schema";
 
-export async function listAccounts(db: GradlyDb, query: string, offset: number, perPage: number) {
+export async function listAccounts(db: GradmyDb, query: string, offset: number, perPage: number) {
   const matches = query ? or(ilike(user.name, `%${query}%`), ilike(user.email, `%${query}%`)) : undefined;
   const records = await db.select({
     id: user.id, name: user.name, email: user.email, status: user.status,
@@ -18,7 +18,7 @@ export async function listAccounts(db: GradlyDb, query: string, offset: number, 
   };
 }
 
-export async function listInvitations(db: GradlyDb) {
+export async function listInvitations(db: GradmyDb) {
   return db.select({
     id: staffInvitation.id, email: staffInvitation.email, role: staffInvitation.role,
     status: sql<typeof staffInvitation.$inferSelect.status>`case

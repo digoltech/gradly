@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { auditEvent } from "@/db/schema";
-import type { GradlyTransaction } from "@/db/runtime";
+import type { GradmyTransaction } from "@/db/runtime";
 import { appOrigin } from "@/lib/env";
 import { csvField, maxExportRows, type TableRecord } from "@/lib/table-data";
 import { reportFilters, reportName, reportRows, reportSort, type AdmissionReport } from "@/modules/admissions/reports";
@@ -31,7 +31,7 @@ async function loadExport({ actor, section, management, input }: RequestOptions)
   const selected = input.scope === "selected" ? [...new Set(input.ids)] : undefined;
   const db = getDb();
 
-  const operation = async (tx: GradlyTransaction) => {
+  const operation = async (tx: GradmyTransaction) => {
     const rows = await reportRows(tx, section, filters, sort, maxExportRows + 1, 0, selected);
     if (rows.length > maxExportRows) return null;
     if (rows.length) await tx.insert(auditEvent).values({
@@ -80,6 +80,6 @@ export async function GET(request: Request) {
   const csv = ["Intern ID,Name,College,Degree,Graduation year", ...rows.map(({ cells }) =>
     [cells.code, cells.name, cells.college, cells.degree, cells.year].map(csvField).join(","))].join("\r\n");
   return new Response(csv, { headers: {
-    ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=gradly-interns.csv",
+    ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=gradmy-interns.csv",
   } });
 }

@@ -1,12 +1,14 @@
 import "server-only";
-import { connectDatabase } from "./runtime";
+import { createDatabase, createPool } from "./runtime";
 import { databaseUrl } from "@/lib/env";
 
 const runtime = globalThis as typeof globalThis & {
-  gradlyDatabase?: ReturnType<typeof connectDatabase>;
+  gradmyPool?: ReturnType<typeof createPool>;
 };
+let db: ReturnType<typeof createDatabase> | undefined;
 
 export function getDb() {
-  runtime.gradlyDatabase ??= connectDatabase(databaseUrl("DATABASE_URL"));
-  return runtime.gradlyDatabase.db;
+  runtime.gradmyPool ??= createPool(databaseUrl("DATABASE_URL"));
+  db ??= createDatabase(runtime.gradmyPool);
+  return db;
 }

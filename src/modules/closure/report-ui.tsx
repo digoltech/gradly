@@ -10,14 +10,15 @@ import { pageNumber,pageSize } from "@/lib/pagination";
 import { requireWorkspace } from "@/modules/auth/server";
 import { Select,Text } from "@/modules/admissions/fields";
 import { FileTextIcon } from "@phosphor-icons/react/dist/ssr/FileText";
+import { BarChart } from "@/components/charts";
+import { ChipFilter } from "@/components/chip-filter";
 import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { QuickLinks } from "@/components/quick-links";
 import { SectionCard } from "@/components/section-card";
 import { StatTile } from "@/components/stat-tile";
-import { allowedReport,managementMetrics,reportColumns,reportCount,reportFilters,reportLabel,reportRows,reports,reportSort,type Report,type Viewer } from "./reports";
+import { allowedReport,managementMetrics,managementTrends,reportColumns,reportCount,reportFilters,reportLabel,reportRows,reports,reportSort,type Report,type Viewer } from "./reports";
 
-const link="text-primary underline underline-offset-2";
 const all={value:"",label:"All"};
 
 async function FiltersForm({viewer,query,path,kind}:{viewer:Viewer;query:Record<string,unknown>;path:string;kind?:Report}){
@@ -57,9 +58,12 @@ export async function OperationsReports({role,query,defaultKind,path}:{role:View
     activeFilters.length?reportCount(db,viewer,kind,filters):undefined,
     reportRows(db,viewer,kind,filters,sort,pageSize,(page-1)*pageSize),
   ]);
-  return <><PageHeader title={path?reportLabel[kind]:"Operational reports"} description="Filter enrollment cohorts by start date. Inquiry periods use the inquiry date."/>
-    {role==="management"&&<Link className={link} href="/management">Management overview</Link>}
-    <DataTable key={params.toString()} title={reportLabel[kind]} columns={reportColumns(kind)} rows={rows} empty="No records match these filters."
+  const kindHref=(item:Report)=>{const next=new URLSearchParams(params);next.set("kind",item);next.delete("sort");next.delete("dir");return endpoint+"?"+next;};
+  return <><PageHeader title={path?reportLabel[kind]:"Reports"} eyebrow={role==="management"?"Management":undefined}
+      breadcrumbs={role==="management"?[{label:"Overview",href:"/management"},{label:path?reportLabel[kind]:"Reports"}]:undefined}
+      description="Enrollment cohorts are filtered by start date. Inquiry periods use the inquiry date."/>
+    {!path&&<ChipFilter label="Choose a report" options={reports.options.filter(item=>allowedReport(viewer,item)).map(item=>({label:reportLabel[item],href:kindHref(item),active:item===kind}))}/>}
+    <DataTable key={params.toString()} selectable={role!=="management"} title={reportLabel[kind]} columns={reportColumns(kind)} rows={rows} empty="No records match these filters."
       controls={<FiltersForm viewer={viewer} query={query} path={endpoint} kind={kind}/>}
       appliedFilters={activeFilters} server={{path:endpoint,page,pageSize,sort,source:{endpoint:"/api/operations/export?role="+role+"&report="+kind,
         query:params.toString(),totalCount,filteredCount:filteredCount??totalCount}}}/>
@@ -68,7 +72,8 @@ export async function OperationsReports({role,query,defaultKind,path}:{role:View
 
 export async function ManagementOverview({query,role="management"}:{query:Record<string,unknown>;role?:"management"|"admin"}){
   const actor=await requireWorkspace(role),viewer={id:actor.id,role};
-  const filters=reportFilters(query),{metrics,years}=await managementMetrics(getDb(),viewer,filters);
+  const filters=reportFilters(query),db=getDb();
+  const [{metrics,years},trends]=await Promise.all([managementMetrics(db,viewer,filters),managementTrends(db,viewer,filters)]);
   const params=new URLSearchParams(Object.entries(filters).filter(([,value])=>Boolean(value)));
   const route=role==="management"?"/management":"/admin/analytics";
   const show=(numerator:number,denominator:number)=>denominator?Math.round(numerator*1000/denominator)/10+"%":"Unavailable";
@@ -89,11 +94,30 @@ export async function ManagementOverview({query,role="management"}:{query:Record
   };
   const headline=cards.filter(card=>["Active people","Ongoing batches","Pending applications","Completion rate"].includes(card.title));
   const detail=cards.filter(card=>!headline.includes(card));
-  return <><PageHeader title="Management overview" description="Enrollment cohorts are filtered by start date. Inquiry and application totals use record creation dates."/>
-    <FiltersForm viewer={viewer} query={query} path={route}/>
+  const applied=[filters.course,filters.batch,filters.college,filters.from,filters.to].filter(Boolean).length;
+  const period=filters.from||filters.to?`${filters.from||"Start"} to ${filters.to||"today"}`:"All time";
+  const maxCourse=Math.max(1,...trends.courses.map(row=>row.enrolled));
+  return <><PageHeader eyebrow={role==="management"?"Management":"Analytics"} title="Program overview" context={[period,applied?`${applied} ${applied===1?"filter":"filters"} applied`:null]}
+      actions={<Button asChild variant="carbon"><Link href={reportHref("enrollments")}>Open reports</Link></Button>}/>
+    <details className="filter-disclosure" open={applied>0}>
+      <summary>Filters{applied>0&&<span className="chip" aria-hidden="true">{applied}</span>}</summary>
+      <FiltersForm viewer={viewer} query={query} path={route}/>
+    </details>
     <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {headline.map(card=><StatTile key={card.title} value={card.value} label={card.title} hint={card.note} href={reportHref(card.target)}/>)}
+      {headline.map((card,index)=><StatTile key={card.title} value={card.value} label={card.title} hint={card.note} href={reportHref(card.target)} highlight={index===0}/>)}
     </section>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
+      <SectionCard title="Enrollment trend" description="New enrollments by start month" id="trend">
+        <BarChart caption="Enrollments by start month" data={trends.months}/>
+      </SectionCard>
+      <SectionCard title="Enrollments by course" description="Completion rate shown where enrollments have closed" id="courses">
+        {trends.courses.length?<ul className="bar-list">{trends.courses.map(row=><li key={row.course}>
+          <span className="flex justify-between gap-3 text-sm font-semibold"><span className="truncate">{row.course}</span><span className="tabular-nums">{row.enrolled}</span></span>
+          <span className="progress-track mt-2 block" aria-hidden="true"><span className="progress-fill block" style={{width:`${row.enrolled/maxCourse*100}%`}}/></span>
+          <span className="mt-1 block text-xs text-muted-foreground">{row.active} active · {row.closed?`${Math.round(row.completed*100/row.closed)}% completion`:"No closed enrollments yet"}</span>
+        </li>)}</ul>:<EmptyState title="No enrollments match" description="Try a wider date range or clear the filters."/>}
+      </SectionCard>
+    </div>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
       <SectionCard title="Program health" id="program-health">
         <ul className="priority-list">{detail.map(card=><li key={card.title}>
@@ -102,7 +126,7 @@ export async function ManagementOverview({query,role="management"}:{query:Record
             <span className="text-xl font-bold tabular-nums">{card.value}</span>
           </Link></li>)}</ul>
       </SectionCard>
-      <SectionCard title="Enrollment cohorts by start year" id="cohorts">
+      <SectionCard title="Cohorts by start year" id="cohorts">
         {years.length?<ul className="grid gap-4">{years.map(year=><li key={year.cohort_year} className="grid gap-1.5">
           <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{year.cohort_year}</span>
             <span className="text-muted-foreground tabular-nums">{year.completed} of {year.enrolled} completed</span></div>

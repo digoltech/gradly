@@ -1,6 +1,6 @@
 import { and,asc,desc,eq,inArray,lte,sql } from "drizzle-orm";
 import { formatDate } from "@/lib/dates";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { assessmentAllocations,assessmentAttempts,assessmentBlueprint,assessmentResults,assessments,batches,enrollments,internProfiles,notification,questions,workFiles,type ExamAnswer,type ManualMark } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { applicantChange,audit,serializeAdmissions } from "@/modules/admissions/service";
@@ -11,7 +11,7 @@ type QuestionInput=Pick<typeof questions.$inferInsert,"kind"|"prompt"|"choices"|
 type AssessmentInput=Pick<typeof assessments.$inferInsert,"batchId"|"title"|"instructions"|"opensAt"|"closesAt"|"duration"|"attemptLimit"|"passMark">;
 type Attempt=typeof assessmentAttempts.$inferSelect;
 
-export async function createQuestion(db:GradlyDb,actor:string,batchId:string,input:QuestionInput,source?:string){
+export async function createQuestion(db:GradmyDb,actor:string,batchId:string,input:QuestionInput,source?:string){
   return staffChange(db,actor,batchId,async tx=>{
     if(input.kind==="mcq"&&(input.choices.length<2||new Set(input.choices).size!==input.choices.length||
       input.correctChoice==null||!Number.isInteger(input.correctChoice)||input.correctChoice<0||input.correctChoice>=input.choices.length))
@@ -27,7 +27,7 @@ export async function createQuestion(db:GradlyDb,actor:string,batchId:string,inp
   });
 }
 
-export async function configureAssessment(db:GradlyDb,actor:string,input:AssessmentInput,selection:string[],enrollmentIds:string[],publish:boolean,id?:string){
+export async function configureAssessment(db:GradmyDb,actor:string,input:AssessmentInput,selection:string[],enrollmentIds:string[],publish:boolean,id?:string){
   return staffChange(db,actor,input.batchId,async(tx,batch)=>{
     if(input.opensAt>=input.closesAt||localClock(input.opensAt,batch.timeZone).day<batch.startsOn||
       localClock(input.closesAt,batch.timeZone).day>batch.endsOn)throw new AdmissionError("Choose an assessment window inside the batch dates.");
@@ -84,7 +84,7 @@ export function eligibleExam({assessment,batch,enrollment}:Awaited<ReturnType<ty
     participating.some(status=>status===enrollment.state)&&enrollment.startsOn<=day&&enrollment.endsOn>=day;
 }
 
-async function endAttempt(tx:GradlyTransaction,attempt:Attempt,assessmentId:string,answers:Attempt["answers"],now:Date,expired:boolean,actor?:string){
+async function endAttempt(tx:GradmyTransaction,attempt:Attempt,assessmentId:string,answers:Attempt["answers"],now:Date,expired:boolean,actor?:string){
   const items=await blueprint(tx,assessmentId);
   const objective=items.reduce((marks,{item})=>marks+(item.kind==="mcq"&&answers[item.id]?.value===String(item.correctChoice)?item.maxMarks:0),0);
   const endedAt=expired?attempt.deadline:now;
@@ -97,7 +97,7 @@ async function endAttempt(tx:GradlyTransaction,attempt:Attempt,assessmentId:stri
   return result;
 }
 
-export async function startExam(db:GradlyDb,actor:string,id:string,now=new Date()){
+export async function startExam(db:GradmyDb,actor:string,id:string,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const scope=await examScope(tx,actor,id);
     const [latest]=await tx.select().from(assessmentAttempts).where(eq(assessmentAttempts.allocationId,id)).orderBy(desc(assessmentAttempts.number)).limit(1);
@@ -117,7 +117,7 @@ export async function startExam(db:GradlyDb,actor:string,id:string,now=new Date(
   });
 }
 
-export async function saveExam(db:GradlyDb,actor:string,id:string,answers:Record<string,ExamAnswer>,expectedVersion:number,submit:boolean,now=new Date()){
+export async function saveExam(db:GradmyDb,actor:string,id:string,answers:Record<string,ExamAnswer>,expectedVersion:number,submit:boolean,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const [attempt]=await tx.select().from(assessmentAttempts).where(eq(assessmentAttempts.id,id));
     if(!attempt)throw new AdmissionError("Assessment attempt unavailable.");
@@ -146,7 +146,7 @@ export async function saveExam(db:GradlyDb,actor:string,id:string,answers:Record
   });
 }
 
-export async function finalizeExams(db:GradlyDb,now=new Date()){
+export async function finalizeExams(db:GradmyDb,now=new Date()){
   return db.transaction(async tx=>{
     await serializeAdmissions(tx);
     const rows=await tx.select({attempt:assessmentAttempts,assessmentId:assessmentAllocations.assessmentId}).from(assessmentAttempts)
@@ -158,7 +158,7 @@ export async function finalizeExams(db:GradlyDb,now=new Date()){
   });
 }
 
-export async function gradeExam(db:GradlyDb,actor:string,batchId:string,id:string,manual:ManualMark[],feedback:string,publish:boolean){
+export async function gradeExam(db:GradmyDb,actor:string,batchId:string,id:string,manual:ManualMark[],feedback:string,publish:boolean){
   return staffChange(db,actor,batchId,async tx=>{
     const [row]=await tx.select({attempt:assessmentAttempts,assessment:assessments,recipient:internProfiles.userId}).from(assessmentAttempts)
       .innerJoin(assessmentAllocations,eq(assessmentAllocations.id,assessmentAttempts.allocationId))

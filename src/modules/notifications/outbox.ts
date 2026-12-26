@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, isNotNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import { emailOutbox, type emailKind } from "@/db/schema";
 import { decryptEmail, digest, encryptEmail } from "@/lib/crypto";
 import { appOrigin, emailConfig } from "@/lib/env";
@@ -11,13 +11,13 @@ const payloadSchema = z.object({ to: z.email(), url: z.url() });
 type EmailPayload = z.infer<typeof payloadSchema>;
 
 const messages: Record<Kind, { subject: string; instruction: string }> = {
-  verify_email: { subject: "Verify your Gradly email", instruction: "Verify your email to continue with Gradly." },
-  reset_password: { subject: "Reset your Gradly password", instruction: "Open this link to choose a new password." },
-  staff_invitation: { subject: "You’re invited to Gradly", instruction: "Sign in or create an account with this email address to accept the invitation." },
+  verify_email: { subject: "Verify your Gradmy email", instruction: "Verify your email to continue with Gradmy." },
+  reset_password: { subject: "Reset your Gradmy password", instruction: "Open this link to choose a new password." },
+  staff_invitation: { subject: "You’re invited to Gradmy", instruction: "Sign in or create an account with this email address to accept the invitation." },
 };
 
 export async function queueEmail(
-  db: GradlyDb | GradlyTransaction,
+  db: GradmyDb | GradmyTransaction,
   kind: Kind,
   payload: EmailPayload,
   expiresAt: Date,
@@ -35,7 +35,7 @@ export async function queueEmail(
   }).onConflictDoNothing({ target: emailOutbox.idempotencyKey });
 }
 
-async function claimMessages(db: GradlyDb, limit: number, leaseToken: string) {
+async function claimMessages(db: GradmyDb, limit: number, leaseToken: string) {
   const now = new Date();
   return db.transaction(async (tx) => {
     const available = or(
@@ -95,7 +95,7 @@ async function sendEmail(
   }
 }
 
-export async function deliverQueuedEmails(db: GradlyDb, maxMessages = 8) {
+export async function deliverQueuedEmails(db: GradmyDb, maxMessages = 8) {
   const config = emailConfig();
   const leaseToken = randomUUID();
   const rows = await claimMessages(db, maxMessages, leaseToken);

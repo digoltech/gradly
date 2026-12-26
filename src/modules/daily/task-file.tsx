@@ -1,4 +1,5 @@
 "use client";
+import { UploadSimpleIcon } from "@phosphor-icons/react/dist/ssr/UploadSimple";
 import { useId,useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -48,8 +49,11 @@ export function PrivateUpload({scope,pendingId}:{scope:Exclude<FileScope,{enroll
   }
   const hint=projectUpload?"PDF, ZIP, PNG, JPEG or Markdown, up to 10 MB":"announcementId" in scope||"collegeEnrollmentId" in scope?"PDF, up to 10 MB":"PDF or ZIP, up to 10 MB";
   return <section className="upload-box" aria-label="File upload">
-    <label htmlFor={field} className="grid gap-0.5"><span className="text-sm font-semibold">Attach a file</span><span className="text-xs text-muted-foreground" id={`${field}-hint`}>{hint}</span></label>
-    <input id={field} aria-describedby={`${field}-hint`} className="upload-input" type="file" accept={projectUpload?".pdf,.zip,.png,.jpg,.jpeg,.md":"announcementId" in scope||"collegeEnrollmentId" in scope?".pdf":".pdf,.zip"} onChange={e=>setFile(e.target.files?.[0])}/>
+    <label htmlFor={field} className="file-drop">
+      <UploadSimpleIcon size={24} aria-hidden="true" className="shrink-0 text-primary"/>
+      <span className="grid min-w-0 gap-0.5"><span className="truncate font-semibold">{file?file.name:"Drop a file or browse"}</span><span className="text-xs text-muted-foreground" id={`${field}-hint`}>{hint}</span></span>
+      <input id={field} aria-describedby={`${field}-hint`} className="file-drop-input" type="file" accept={projectUpload?".pdf,.zip,.png,.jpg,.jpeg,.md":"announcementId" in scope||"collegeEnrollmentId" in scope?".pdf":".pdf,.zip"} onChange={e=>setFile(e.target.files?.[0])}/>
+    </label>
     <div className="flex flex-wrap gap-2"><Button disabled={busy||!file} variant="secondary" onClick={()=>void submit(true)}>{busy?"Working…":"Upload and scan"}</Button>
     {pending&&<Button disabled={busy} variant="outline" onClick={()=>void submit(false)}>Retry scan</Button>}</div>
     <p role="status" aria-live="polite" className="text-sm font-medium empty:hidden">{message}</p></section>;

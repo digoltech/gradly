@@ -1,5 +1,5 @@
 import { and,eq,gte,inArray,lte,sql } from "drizzle-orm";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { attendance,attendanceChanges,attendancePolicies,attendanceRequests,batches,enrollments,internProfiles,notification } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { applicantChange,audit,serializeAdmissions } from "@/modules/admissions/service";
@@ -31,19 +31,19 @@ export function checkinStatus(policy:Policy,minute:number){
 function activeOn(enrollment:Enrollment,day:string){
   return participating.some(x=>x===enrollment.state)&&day>=enrollment.startsOn&&day<=enrollment.endsOn;
 }
-async function approvedLeave(tx:GradlyTransaction,id:string,date:string){
+async function approvedLeave(tx:GradmyTransaction,id:string,date:string){
   const [row]=await tx.select({id:attendanceRequests.id}).from(attendanceRequests).where(and(eq(attendanceRequests.enrollmentId,id),
     eq(attendanceRequests.kind,"leave"),eq(attendanceRequests.status,"approved"),lte(attendanceRequests.startsOn,date),gte(attendanceRequests.endsOn,date))).limit(1);
   return Boolean(row);
 }
-export async function saveAttendancePolicy(db:GradlyDb,actor:string,batchId:string,input:Omit<Policy,"batchId"|"effectiveOn"|"finalizedThrough">,now=new Date()){
+export async function saveAttendancePolicy(db:GradmyDb,actor:string,batchId:string,input:Omit<Policy,"batchId"|"effectiveOn"|"finalizedThrough">,now=new Date()){
   return staffChange(db,actor,batchId,async(tx,batch)=>{
     const {day}=localClock(now,batch.timeZone);
     await tx.insert(attendancePolicies).values({...input,batchId,effectiveOn:day}).onConflictDoUpdate({target:attendancePolicies.batchId,set:input});
     await audit(tx,actor,"attendance.policy_saved","batch",batchId);
   });
 }
-export async function checkInOrOut(db:GradlyDb,actor:string,id:string,checkout:boolean,now=new Date()){
+export async function checkInOrOut(db:GradmyDb,actor:string,id:string,checkout:boolean,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const {enrollment,batch}=await ownedEnrollment(tx,actor,id);
     const clock=localClock(now,batch.timeZone);
@@ -65,7 +65,7 @@ export async function checkInOrOut(db:GradlyDb,actor:string,id:string,checkout:b
     return policy.verify?"Checked in. Awaiting mentor verification.":"Check-in recorded.";
   });
 }
-export async function requestAttendance(db:GradlyDb,actor:string,id:string,kind:"leave"|"correction",start:string,end:string,reason:string,now=new Date()){
+export async function requestAttendance(db:GradmyDb,actor:string,id:string,kind:"leave"|"correction",start:string,end:string,reason:string,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const {enrollment,batch}=await ownedEnrollment(tx,actor,id);
     const today=localClock(now,batch.timeZone).day;
@@ -79,7 +79,7 @@ export async function requestAttendance(db:GradlyDb,actor:string,id:string,kind:
     if(batch.mentorId)await tx.insert(notification).values({userId:batch.mentorId,title:"New attendance request",body:`${batch.label} has a ${kind} request to review.`});
   });
 }
-async function mark(tx:GradlyTransaction,actor:string,id:string,date:string,status:AttendanceStatus,reason:string){
+async function mark(tx:GradmyTransaction,actor:string,id:string,date:string,status:AttendanceStatus,reason:string){
   const [before]=await tx.select().from(attendance).where(and(eq(attendance.enrollmentId,id),eq(attendance.workDate,date)));
   if(before?.status===status)return;
   const [after]=await tx.insert(attendance).values({enrollmentId:id,workDate:date,status}).onConflictDoUpdate({
@@ -88,7 +88,7 @@ async function mark(tx:GradlyTransaction,actor:string,id:string,date:string,stat
   await tx.insert(attendanceChanges).values({attendanceId:after.id,actorId:actor,previous:before?.status,next:status,reason});
   await audit(tx,actor,"attendance.status_changed","attendance",after.id);
 }
-export async function markAttendance(db:GradlyDb,actor:string,batchId:string,ids:string[],day:string,status:AttendanceStatus,reason:string,now=new Date()){
+export async function markAttendance(db:GradmyDb,actor:string,batchId:string,ids:string[],day:string,status:AttendanceStatus,reason:string,now=new Date()){
   return staffChange(db,actor,batchId,async(tx,batch)=>{
     const [policy]=await tx.select().from(attendancePolicies).where(eq(attendancePolicies.batchId,batchId));
     if(!policy||!workingDay(policy,day)||day>localClock(now,batch.timeZone).day)throw new AdmissionError("Select a past or current scheduled work date.");
@@ -101,7 +101,7 @@ export async function markAttendance(db:GradlyDb,actor:string,batchId:string,ids
     }
   });
 }
-export async function decideAttendance(db:GradlyDb,actor:string,batchId:string,requestId:string,approve:boolean,reason:string,correction:"present"|"late"|"absent"){
+export async function decideAttendance(db:GradmyDb,actor:string,batchId:string,requestId:string,approve:boolean,reason:string,correction:"present"|"late"|"absent"){
   return staffChange(db,actor,batchId,async tx=>{
     const [row]=await tx.select({request:attendanceRequests,enrollment:enrollments,userId:internProfiles.userId}).from(attendanceRequests)
       .innerJoin(enrollments,eq(enrollments.id,attendanceRequests.enrollmentId)).innerJoin(internProfiles,eq(internProfiles.id,enrollments.profileId))
@@ -121,7 +121,7 @@ export async function decideAttendance(db:GradlyDb,actor:string,batchId:string,r
     await tx.insert(notification).values({userId:row.userId,title:`Attendance request ${approve?"approved":"rejected"}`,body:reason});
   });
 }
-export async function finalizeAttendance(db:GradlyDb,now=new Date()){
+export async function finalizeAttendance(db:GradmyDb,now=new Date()){
   const localTime=sql`(${now.toISOString()}::timestamptz AT TIME ZONE ${batches.timeZone})`;
   const lastEligible=sql`LEAST(${batches.endsOn}, ${localTime}::date - CASE WHEN
     extract(hour from ${localTime}) * 60 + extract(minute from ${localTime}) < ${attendancePolicies.cutoffAt} THEN 1 ELSE 0 END)`;

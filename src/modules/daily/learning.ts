@@ -1,5 +1,5 @@
 import { and,asc,desc,eq,isNull } from "drizzle-orm";
-import type { GradlyDb } from "@/db/runtime";
+import type { GradmyDb } from "@/db/runtime";
 import { attendancePolicies,batches,courses,curriculumVersions,lessonCompletions,lessons } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { adminChange,applicantChange,audit } from "@/modules/admissions/service";
@@ -11,8 +11,8 @@ export function lessonOpen(start:string,releaseDay:number,offset:number,today:st
   return addDays(start,Math.max(0,releaseDay+offset))<=today;
 }
 
-export async function newDraft(db:GradlyDb,actor:string,courseId:string,batchId?:string,sourceId?:string){
-  const run=async(tx:Parameters<Parameters<GradlyDb["transaction"]>[0]>[0],copyId=sourceId)=>{
+export async function newDraft(db:GradmyDb,actor:string,courseId:string,batchId?:string,sourceId?:string){
+  const run=async(tx:Parameters<Parameters<GradmyDb["transaction"]>[0]>[0],copyId=sourceId)=>{
     const [course]=await tx.select().from(courses).where(eq(courses.id,courseId));
     if(!course)throw new AdmissionError("Course unavailable.");
     const [draft]=await tx.select().from(curriculumVersions).where(and(eq(curriculumVersions.courseId,courseId),isNull(curriculumVersions.publishedAt))).orderBy(desc(curriculumVersions.version)).limit(1);
@@ -34,8 +34,8 @@ export async function newDraft(db:GradlyDb,actor:string,courseId:string,batchId?
   }):adminChange(db,actor,tx=>run(tx));
 }
 
-export async function saveLesson(db:GradlyDb,actor:string,versionId:string,input:Content|null,lessonId?:string,batchId?:string){
-  const run=async(tx:Parameters<Parameters<GradlyDb["transaction"]>[0]>[0],courseId?:string)=>{
+export async function saveLesson(db:GradmyDb,actor:string,versionId:string,input:Content|null,lessonId?:string,batchId?:string){
+  const run=async(tx:Parameters<Parameters<GradmyDb["transaction"]>[0]>[0],courseId?:string)=>{
     const [version]=await tx.select().from(curriculumVersions).where(eq(curriculumVersions.id,versionId));
     if(!version||version.publishedAt||(courseId&&version.courseId!==courseId))throw new AdmissionError("Only a draft in your course can be edited.");
     if(lessonId){
@@ -49,7 +49,7 @@ export async function saveLesson(db:GradlyDb,actor:string,versionId:string,input
   };
   return batchId?staffChange(db,actor,batchId,(tx,batch)=>run(tx,batch.courseId)):adminChange(db,actor,run);
 }
-export async function publishCurriculum(db:GradlyDb,actor:string,versionId:string,overview:string){
+export async function publishCurriculum(db:GradmyDb,actor:string,versionId:string,overview:string){
   return adminChange(db,actor,async tx=>{
     const [draft]=await tx.select().from(curriculumVersions).where(and(eq(curriculumVersions.id,versionId),isNull(curriculumVersions.publishedAt)));
     if(!draft)throw new AdmissionError("Choose an unpublished draft.");
@@ -59,7 +59,7 @@ export async function publishCurriculum(db:GradlyDb,actor:string,versionId:strin
     await audit(tx,actor,"curriculum.published","curriculum",versionId);
   });
 }
-export async function readLearning(db:GradlyDb,actor:string,enrollmentId:string){
+export async function readLearning(db:GradmyDb,actor:string,enrollmentId:string){
   const owned=await ownedEnrollment(db,actor,enrollmentId);
   const [version]=await db.select().from(curriculumVersions).where(eq(curriculumVersions.id,owned.enrollment.curriculumId));
   if(!version?.publishedAt)throw new AdmissionError("Curriculum is unavailable.");
@@ -77,7 +77,7 @@ export async function readLearning(db:GradlyDb,actor:string,enrollmentId:string)
     }),
   };
 }
-export async function completeLesson(db:GradlyDb,actor:string,enrollmentId:string,lessonId:string,now=new Date()){
+export async function completeLesson(db:GradmyDb,actor:string,enrollmentId:string,lessonId:string,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const {batch,enrollment}=await ownedEnrollment(tx,actor,enrollmentId);
     const [[item],[policy]]=await Promise.all([
@@ -93,7 +93,7 @@ export async function completeLesson(db:GradlyDb,actor:string,enrollmentId:strin
     await tx.insert(lessonCompletions).values({enrollmentId,lessonId}).onConflictDoNothing();
   });
 }
-export async function assignedBatchIds(db:GradlyDb,actor:string,isAdmin:boolean){
-  return db.select({id:batches.id,label:batches.label,courseId:batches.courseId,curriculumId:batches.curriculumId}).from(batches)
+export async function assignedBatchIds(db:GradmyDb,actor:string,isAdmin:boolean){
+  return db.select({id:batches.id,label:batches.label,timeZone:batches.timeZone,courseId:batches.courseId,curriculumId:batches.curriculumId}).from(batches)
     .where(isAdmin?undefined:eq(batches.mentorId,actor)).orderBy(asc(batches.label)).limit(200);
 }

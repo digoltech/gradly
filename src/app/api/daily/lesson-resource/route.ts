@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and,eq,sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import type { GradlyTransaction } from "@/db/runtime";
+import type { GradmyTransaction } from "@/db/runtime";
 import { curriculumVersions,lessonResources,lessons } from "@/db/schema";
 import { appOrigin } from "@/lib/env";
 import { getIdentity } from "@/modules/auth/server";
@@ -40,8 +40,8 @@ export async function POST(request:Request){
       return Response.json({url:await signCleanDownload(storage.client,Bucket,file)});
     }
 
-    const change=<T,>(run:(tx:GradlyTransaction)=>Promise<T>)=>{
-      const scopedRun=async(tx:GradlyTransaction,courseId?:string)=>{
+    const change=<T,>(run:(tx:GradmyTransaction)=>Promise<T>)=>{
+      const scopedRun=async(tx:GradmyTransaction,courseId?:string)=>{
         const [version]=await tx.select({courseId:curriculumVersions.courseId,publishedAt:curriculumVersions.publishedAt})
           .from(lessons).innerJoin(curriculumVersions,eq(curriculumVersions.id,lessons.curriculumId)).where(eq(lessons.id,action.lessonId));
         if(!version||version.publishedAt||(courseId&&version.courseId!==courseId))throw new AdmissionError("Choose a draft lesson in your course.");

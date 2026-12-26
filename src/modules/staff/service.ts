@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
-import type { GradlyDb, GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb, GradmyTransaction } from "@/db/runtime";
 import { auditEvent, emailOutbox, notification, roleGrant, session, staffInvitation, user } from "@/db/schema";
 import { digest } from "@/lib/crypto";
 import { appOrigin, emailConfig } from "@/lib/env";
@@ -16,12 +16,12 @@ export class StaffActionError extends Error {
   }
 }
 
-export async function lockStaffChanges(tx: GradlyTransaction) {
+export async function lockStaffChanges(tx: GradmyTransaction) {
   // Serialize role and account changes, including one-time bootstrap.
   await tx.execute(sql`SELECT pg_advisory_xact_lock(50885124)`);
 }
 
-export async function assertActiveAdmin(tx: GradlyTransaction, actorId: string) {
+export async function assertActiveAdmin(tx: GradmyTransaction, actorId: string) {
   const [actor] = await tx.select({ id: user.id }).from(user)
     .innerJoin(roleGrant, and(eq(roleGrant.userId, user.id), eq(roleGrant.role, "admin")))
     .where(and(eq(user.id, actorId), eq(user.status, "active"), eq(user.emailVerified, true)))
@@ -29,7 +29,7 @@ export async function assertActiveAdmin(tx: GradlyTransaction, actorId: string) 
   if (!actor) throw new StaffActionError("FORBIDDEN");
 }
 
-async function addInvitation(tx: GradlyTransaction, email: string, role: StaffRole, invitedBy: string | null) {
+async function addInvitation(tx: GradmyTransaction, email: string, role: StaffRole, invitedBy: string | null) {
   const now = new Date();
   await tx.update(staffInvitation).set({ status: "expired", decidedAt: now }).where(and(
     eq(staffInvitation.email, email), eq(staffInvitation.role, role),
@@ -62,7 +62,7 @@ async function addInvitation(tx: GradlyTransaction, email: string, role: StaffRo
   return invitation.id;
 }
 
-export async function inviteStaff(db: GradlyDb, actorId: string, address: string, role: StaffRole) {
+export async function inviteStaff(db: GradmyDb, actorId: string, address: string, role: StaffRole) {
   emailConfig();
   const email = emailSchema.parse(address);
   return db.transaction(async (tx) => {
@@ -72,7 +72,7 @@ export async function inviteStaff(db: GradlyDb, actorId: string, address: string
   });
 }
 
-export async function bootstrapAdmin(db: GradlyDb, address: string) {
+export async function bootstrapAdmin(db: GradmyDb, address: string) {
   emailConfig();
   const email = emailSchema.parse(address);
   return db.transaction(async (tx) => {
@@ -90,7 +90,7 @@ export async function bootstrapAdmin(db: GradlyDb, address: string) {
   });
 }
 
-export async function findInvitation(db: GradlyDb, token: string, email: string) {
+export async function findInvitation(db: GradmyDb, token: string, email: string) {
   if (!invitationTokenSchema.safeParse(token).success) return null;
   const [invitation] = await db.select({
     id: staffInvitation.id, role: staffInvitation.role, expiresAt: staffInvitation.expiresAt,
@@ -101,7 +101,7 @@ export async function findInvitation(db: GradlyDb, token: string, email: string)
   return invitation ?? null;
 }
 
-export async function acceptInvitation(db: GradlyDb, userId: string, token: string) {
+export async function acceptInvitation(db: GradmyDb, userId: string, token: string) {
   if (!invitationTokenSchema.safeParse(token).success) throw new StaffActionError("NOT_FOUND");
   return db.transaction(async (tx) => {
     await lockStaffChanges(tx);
@@ -139,7 +139,7 @@ export async function acceptInvitation(db: GradlyDb, userId: string, token: stri
   });
 }
 
-export async function revokeInvitation(db: GradlyDb, actorId: string, invitationId: string) {
+export async function revokeInvitation(db: GradmyDb, actorId: string, invitationId: string) {
   return db.transaction(async (tx) => {
     await lockStaffChanges(tx);
     await assertActiveAdmin(tx, actorId);
@@ -158,7 +158,7 @@ export async function revokeInvitation(db: GradlyDb, actorId: string, invitation
   });
 }
 
-async function protectLastAdmin(tx: GradlyTransaction, targetId: string) {
+async function protectLastAdmin(tx: GradmyTransaction, targetId: string) {
   const activeAdmins = await tx.select({ id: user.id }).from(user)
     .innerJoin(roleGrant, and(eq(roleGrant.userId, user.id), eq(roleGrant.role, "admin")))
     .where(eq(user.status, "active")).limit(2);
@@ -167,7 +167,7 @@ async function protectLastAdmin(tx: GradlyTransaction, targetId: string) {
   }
 }
 
-export async function revokeStaffRole(db: GradlyDb, actorId: string, targetId: string, role: StaffRole) {
+export async function revokeStaffRole(db: GradmyDb, actorId: string, targetId: string, role: StaffRole) {
   return db.transaction(async (tx) => {
     await lockStaffChanges(tx);
     await assertActiveAdmin(tx, actorId);
@@ -181,7 +181,7 @@ export async function revokeStaffRole(db: GradlyDb, actorId: string, targetId: s
   });
 }
 
-export async function setAccountStatus(db: GradlyDb, actorId: string, targetId: string, status: "active" | "suspended") {
+export async function setAccountStatus(db: GradmyDb, actorId: string, targetId: string, status: "active" | "suspended") {
   return db.transaction(async (tx) => {
     await lockStaffChanges(tx);
     await assertActiveAdmin(tx, actorId);

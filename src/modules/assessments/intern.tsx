@@ -3,8 +3,12 @@ import { notFound } from "next/navigation";
 import { and,asc,desc,eq,inArray,isNotNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { assessmentAllocations,assessmentAttempts,assessmentResults,assessments,workFiles } from "@/db/schema";
-import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { SectionCard } from "@/components/section-card";
+import { SignatureCard } from "@/components/signature-card";
+import { StatTile } from "@/components/stat-tile";
+import { StatusBadge } from "@/components/status-badge";
 import { formatDate } from "@/lib/dates";
 import { AdmissionForm } from "@/modules/admissions/form";
 import { AdmissionError,id } from "@/modules/admissions/rules";
@@ -23,15 +27,15 @@ export async function InternAssessments({selected,allocationId,attemptId,attempt
     const rows=await db.select({id:assessmentAllocations.id,exam:assessments}).from(assessmentAllocations)
       .innerJoin(assessments,eq(assessments.id,assessmentAllocations.assessmentId)).where(and(eq(assessmentAllocations.enrollmentId,choice.id),
         inArray(assessments.state,["published","archived"]))).orderBy(asc(assessments.closesAt),asc(assessments.id)).limit(100);
-    return <><PageHeader title="Assessments" description={choice.label}/>{picker}
-      <DataTable key={choice.id} title="Allocated assessments" context={choice.label} filterKeys={["status"]}
-        columns={[{ key: "title", label: "Assessment" }, { key: "status", label: "Availability", status: true }, { key: "duration", label: "Minutes" },
-          { key: "marks", label: "Maximum marks" }, { key: "opens", label: "Opens" }, { key: "closes", label: "Closes" }]}
-        rows={rows.map(({ id, exam }) => ({ id, href: `/intern/assessments/${id}?enrollment=${choice.id}`, cells: {
-          title: exam.title, status: exam.opensAt > now ? "Upcoming" : exam.closesAt <= now ? "Closed" : "Open",
-          duration: exam.duration, marks: exam.maxMarks, opens: formatDate(exam.opensAt, choice.zone), closes: formatDate(exam.closesAt, choice.zone),
-        }, sortValues: { opens: exam.opensAt.toISOString(), closes: exam.closesAt.toISOString() } }))}
-        empty="No assessments allocated to this enrollment." />
+    const status=(exam:typeof assessments.$inferSelect)=>exam.opensAt>now?"upcoming":exam.closesAt<=now?"closed":"open";
+    return <><PageHeader title="Assessments" context={[choice.label]}/>{picker}
+      {rows.length?<ul className="task-grid">{rows.map(({id,exam})=><li key={id}>
+        <Link href={`/intern/assessments/${id}?enrollment=${choice.id}`} className="task-card" data-overdue={false} data-muted={status(exam)==="closed"}>
+          <span className="flex items-start justify-between gap-3"><span className="font-semibold">{exam.title}</span><StatusBadge status={status(exam)}/></span>
+          <span className="text-sm text-muted-foreground">{exam.duration} min · {exam.maxMarks} marks · Pass {exam.passMark}</span>
+          <span className="text-sm">{status(exam)==="upcoming"?`Opens ${formatDate(exam.opensAt,choice.zone)}`:status(exam)==="open"?`Closes ${formatDate(exam.closesAt,choice.zone)}`:`Closed ${formatDate(exam.closesAt,choice.zone)}`}</span>
+        </Link></li>)}</ul>
+        :<EmptyState title="No assessments yet" description="Assessments allocated to this enrollment show up here."/>}
     </>;
   }
   if(!id.safeParse(allocationId).success||(attemptId&&!id.safeParse(attemptId).success))notFound();
@@ -81,15 +85,36 @@ export async function InternAssessments({selected,allocationId,attemptId,attempt
       </>}
     </>;
   }
-  return <><PageHeader title={exam.title} description={choice.label}/>
-    <Link className="text-primary underline" href={"/intern/assessments"+selectedQuery}>Back to assessments</Link>
-    <Panel><SafeMarkdown body={exam.instructions}/>
-      <p>{exam.duration} minutes · {exam.maxMarks} marks · Pass mark {exam.passMark} · {exam.attemptLimit} attempts</p>
-      <p>{formatDate(exam.opensAt,scope.batch.timeZone)} to {formatDate(exam.closesAt,scope.batch.timeZone)} · {scope.batch.timeZone}</p>
-    </Panel>
-    {eligibleExam(scope,now)&&(active?<Link className="text-primary underline" href={attemptUrl(active.id)}>Resume current attempt</Link>:
-      attempts.length<exam.attemptLimit&&<AdmissionForm action={assessmentAction} label="Start timed attempt"><Meta intent="start" fields={{allocation:allocationId}}/></AdmissionForm>)}
-    {attempts.map(item=><Panel key={item.id}><Link className="font-semibold text-primary" href={attemptUrl(item.id)}>Attempt {item.number}</Link>
-      <p>{item.total!==null?item.total+"/"+exam.maxMarks:item.state==="in_progress"&&item.deadline>now?"In progress":"Results pending"}</p></Panel>)}
+  const eligible=eligibleExam(scope,now);
+  return <><PageHeader title={exam.title} breadcrumbs={[{label:"Assessments",href:"/intern/assessments"+selectedQuery},{label:exam.title}]} context={[choice.label]}/>
+    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Assessment facts">
+      <StatTile label="Duration" value={`${exam.duration} min`}/>
+      <StatTile label="Maximum marks" value={exam.maxMarks}/>
+      <StatTile label="Pass mark" value={exam.passMark}/>
+      <StatTile label="Attempts used" value={`${attempts.length}/${exam.attemptLimit}`}/>
+    </section>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+      <SectionCard title="Instructions" description={`${formatDate(exam.opensAt,scope.batch.timeZone)} to ${formatDate(exam.closesAt,scope.batch.timeZone)} · ${scope.batch.timeZone}`}>
+        <SafeMarkdown body={exam.instructions}/>
+      </SectionCard>
+      <div className="grid gap-4">
+        {eligible&&active&&<SignatureCard tone="orange" eyebrow="In progress" title="Your attempt is running" meta={`Deadline ${formatDate(active.deadline,scope.batch.timeZone)}`}
+          action={{href:attemptUrl(active.id),label:"Resume attempt"}}/>}
+        {eligible&&!active&&attempts.length<exam.attemptLimit&&<section className="signature-card" data-tone="blue" aria-labelledby="start-attempt">
+          <h2 id="start-attempt" className="text-eyebrow">Ready when you are</h2>
+          <p className="signature-title">The timer starts as soon as you begin</p>
+          <p className="signature-meta">{exam.duration} minutes · answers save as you go</p>
+          <AdmissionForm action={assessmentAction} label="Start timed attempt" bare variant="lime"><Meta intent="start" fields={{allocation:allocationId}}/></AdmissionForm>
+        </section>}
+        {!eligible&&!attempts.length&&<p className="status-panel">{exam.opensAt>now?`Opens ${formatDate(exam.opensAt,scope.batch.timeZone)}.`:"This assessment is closed."}</p>}
+        {attempts.length>0&&<SectionCard title="Attempts" headingLevel={2}>
+          <ul className="priority-list">{attempts.map(item=><li key={item.id}><Link href={attemptUrl(item.id)} className="priority-item">
+            <span className="font-semibold">Attempt {item.number}</span>
+            {item.total!==null?<span className="font-semibold tabular-nums">{item.total}/{exam.maxMarks}</span>
+              :<StatusBadge status={item.state==="in_progress"&&item.deadline>now?"in progress":"pending review"}/>}
+          </Link></li>)}</ul>
+        </SectionCard>}
+      </div>
+    </div>
   </>;
 }

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Notifications" };
 export default async function Notifications({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const identity = await requireIdentity();
   return <>
-    <PageHeader title="Notifications" description="Updates sent to your Gradly account." />
+    <PageHeader title="Notifications" description="Updates sent to your Gradmy account." />
     <form action={markAllRead}><Button variant="outline" type="submit">Mark all as read</Button></form>
     <NotificationSettings/>
     <WorkspaceReportTable kind="notifications" actorId={identity.id} path="/notifications" query={await searchParams}

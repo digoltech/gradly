@@ -3,7 +3,13 @@ import { notFound } from "next/navigation";
 import { and,asc,desc,eq,inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { admissionDocuments,collegeDocuments,batches,closureDecision,completionDecisions,courses,documentKind,documentTemplates,enrollments,hiringHistory,hiringKind,internProfiles,internReflections,issuedDocuments,recommendationKind,scorecards,scoreCategories,weeklyFeedback,type ScoreComponent } from "@/db/schema";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { ProgressBar } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
+import { SignatureCard } from "@/components/signature-card";
+import { StatusBadge } from "@/components/status-badge";
 import { formatDate } from "@/lib/dates";
 import { requireWorkspace } from "@/modules/auth/server";
 import { AdmissionForm,ResumeDownload } from "@/modules/admissions/form";
@@ -23,30 +29,37 @@ const empty={label:"All",value:""};
 const links="text-primary underline underline-offset-2";
 
 function Score({components,overall}:{components:ScoreComponent[];overall:number|null}){
-  return <Panel><p className="text-xl font-semibold">{overall===null?"Provisional score · Missing finalized evidence":(overall/100).toFixed(2)+"% overall"}</p>
-    <ul className="grid gap-2">{components.map(item=><li className="capitalize" key={item.category}>
-      {item.category} · {item.percent===null?"No finalized evidence":item.percent+"%"} · Weight {item.weight}% · {item.finalized} of {item.expected} finalized
-    </li>)}</ul>
-  </Panel>;
+  return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+    <SignatureCard tone="blue" eyebrow="Overall score" headingLevel={3} value={overall===null?"—":(overall/100).toFixed(1)+"%"}
+      meta={overall===null?"Provisional · some evidence isn't finalized yet":"Weighted across all categories"}/>
+    <SectionCard title="By category" headingLevel={3}>
+      <ul className="bar-list">{components.map(item=><li key={item.category}>
+        <span className="flex justify-between gap-3 text-sm font-semibold"><span className="capitalize">{item.category} <span className="font-normal text-muted-foreground">· weight {item.weight}%</span></span>
+          <span className="tabular-nums">{item.percent===null?"Pending":item.percent+"%"}</span></span>
+        <ProgressBar value={item.percent??0} max={100} label={`${item.category} score`} className="progress-track mt-2"/>
+        <span className="mt-1 block text-xs text-muted-foreground">{item.finalized} of {item.expected} finalized</span>
+      </li>)}</ul>
+    </SectionCard>
+  </div>;
 }
 function DocumentList({docs,admin=false}:{docs:{id:string;kind:typeof documentKind.enumValues[number];number:string;revokedAt:Date|null;createdAt:Date}[];admin?:boolean}){
-  if(!docs.length)return <p>No documents issued for this enrollment.</p>;
-  return <>{docs.map(doc=><Panel key={doc.id}>
-    <h2 className="font-semibold">{defaultTitles[doc.kind]}</h2>
-    <p>{doc.number} · {doc.revokedAt?"Revoked":"Issued"} · {formatDate(doc.createdAt,"Asia/Kolkata")}</p>
-    {!doc.revokedAt&&<a className={links} href={"/api/documents/"+doc.id}>Download PDF</a>}
+  if(!docs.length)return <EmptyState title="No documents issued yet" description="Offer letters, certificates and other documents appear here once they're issued."/>;
+  return <div className="task-grid">{docs.map(doc=><section key={doc.id} className="section-card">
+    <div className="flex items-start justify-between gap-3"><h2 className="font-semibold">{defaultTitles[doc.kind]}</h2><StatusBadge status={doc.revokedAt?"revoked":"issued"}/></div>
+    <p className="text-sm text-muted-foreground">{doc.number} · {formatDate(doc.createdAt,"Asia/Kolkata")}</p>
+    {!doc.revokedAt&&<div><Button asChild variant="outline"><a href={"/api/documents/"+doc.id}>Download PDF</a></Button></div>}
     {admin&&!doc.revokedAt&&<AdmissionForm action={closureAction} label="Revoke document">
       <Meta intent="revoke" fields={{document:doc.id}}/><Text label="Reason for revocation" name="reason" fieldId={"revoke-"+doc.id} required/>
     </AdmissionForm>}
-  </Panel>)}</>;
+  </section>)}</div>;
 }
 
 export async function InternClosure({area,selected}:{area:"performance"|"completion"|"documents";selected?:string}){
   const {choice,picker}=await loadInternPage(selected,"/intern/"+area);
   const db=getDb();
   const title={performance:"Performance",completion:"Completion",documents:"Documents"}[area];
-  const navigation=<nav className="flex flex-wrap gap-4" aria-label="Internship records">
-    {["performance","completion","documents"].filter(value=>value!==area).map(value=><Link key={value} className={links+" capitalize"}
+  const navigation=<nav className="tool-links" aria-label="Internship records">
+    {["performance","completion","documents"].map(value=><Link key={value} className="capitalize" aria-current={value===area?"page":undefined}
       href={"/intern/"+value+"?enrollment="+choice.id}>{value}</Link>)}
   </nav>;
   let content;
@@ -86,11 +99,18 @@ export async function InternClosure({area,selected}:{area:"performance"|"complet
         .from(completionDecisions).where(eq(completionDecisions.enrollmentId,choice.id)).orderBy(desc(completionDecisions.createdAt)),
       ongoing(choice.state)?enrollmentRecord(db,choice.id).then(record=>performanceEvidence(db,record)):undefined,
     ]);
-    content=<><Panel><p className="capitalize">{pretty(choice.state)} · Scheduled end {choice.end}</p>
-      {evidence&&<><p>{evidence.requiredLessons.completed} of {evidence.requiredLessons.total} required lessons complete</p>
-        {evidence.blockers.length>0&&<ul className="list-disc pl-5">{evidence.blockers.map(item=><li key={item}>{item}</li>)}</ul>}</>}
-      {choice.state==="completed"&&<><Link className={links} href={"/intern/documents?enrollment="+choice.id}>View issued documents</Link>
-        <Link className={links} href="/programs">Browse programs to re-enroll</Link></>}</Panel>
+    content=<><div className="grid gap-4 lg:grid-cols-2">
+      <SignatureCard tone={choice.state==="completed"?"lime":"carbon"} eyebrow={pretty(choice.state)} headingLevel={2}
+        title={choice.state==="completed"?"Internship complete":`Scheduled to end ${choice.end}`}
+        meta={evidence?`${evidence.requiredLessons.completed} of ${evidence.requiredLessons.total} required lessons complete`:undefined}
+        progress={evidence?{value:evidence.requiredLessons.completed,max:evidence.requiredLessons.total,label:"Required lessons complete"}:undefined}
+        action={choice.state==="completed"?{href:"/intern/documents?enrollment="+choice.id,label:"View issued documents"}:undefined}/>
+      {evidence&&<SectionCard title="Before you can complete" headingLevel={2}>
+        {evidence.blockers.length?<ul className="grid gap-2">{evidence.blockers.map(item=><li key={item} className="flex gap-2 text-sm"><StatusBadge status="pending"/><span>{item}</span></li>)}</ul>
+          :<p className="text-sm text-muted-foreground">Nothing is blocking completion.</p>}
+      </SectionCard>}
+      {choice.state==="completed"&&<SectionCard title="What's next" headingLevel={2}><Link className={links} href="/programs">Browse programs to re-enroll</Link></SectionCard>}
+    </div>
       {decisions.map(decision=><Panel key={decision.id}><h2 className="font-semibold capitalize">{pretty(decision.kind)}</h2>
         <p className="whitespace-pre-wrap">{decision.reason}</p><p>End date · {decision.endsOn}</p></Panel>)}
       {reflection?<Panel><h2 className="font-semibold">Your final feedback</h2><p className="whitespace-pre-wrap">{reflection.body}</p></Panel>:

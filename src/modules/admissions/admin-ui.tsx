@@ -1,8 +1,10 @@
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and,asc,desc,eq,inArray,sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { applicationDecisions,applicationRevisions,applications,batches,colleges,courses,curriculumVersions,enrollmentEvents,enrollments,inquiries,inquiryEvents,internProfiles,registrationForms,roleGrant,user } from "@/db/schema";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
 import { KeyValueList } from "@/components/key-value-list";
@@ -33,9 +35,9 @@ async function people(role:"admin"|"mentor"){
 async function courseOptions(){
   return values(await db().select({id:courses.id,label:courses.title}).from(courses).orderBy(asc(courses.title)).limit(250));
 }
-async function batchOptions(courseId?:string){
+const batchOptions=cache(async function batchOptions(courseId?:string){
   return values(await db().select({id:batches.id,label:batches.label}).from(batches).where(courseId?eq(batches.courseId,courseId):undefined).orderBy(asc(batches.label)).limit(250));
-}
+});
 
 export async function AdminIndex({ section, query }: { section: string; query: Record<string, string | undefined> }) {
   await requireWorkspace("admin");
@@ -161,10 +163,13 @@ export async function AdminDetail({section,item}:{section:string;item:string}){
           </SectionCard>)}
         </div>
         <div className="grid gap-4 xl:sticky xl:top-24">
-          {row.app.status==="pending"&&<AdmissionForm action={adminForm} label="Record decision"><Hidden intent="decision"/>
+          {row.app.status==="pending"&&<AdmissionForm action={adminForm} id="application-decision" hideSubmit label="Record decision"><Hidden intent="decision"/>
             <h2 className="text-lg font-semibold">Decision</h2>
             <p className="text-sm text-muted-foreground">The applicant sees the applicant notes. Internal notes stay with staff.</p>
             <input type="hidden" name="applicationId" value={row.app.id}/><DecisionFields batchList={await batchOptions(row.app.courseId)}/>
+            <div><ConfirmDialog trigger="Record decision" formId="application-decision" title="Record this decision?"
+              description={<>This updates <strong>{row.applicant}</strong>&apos;s application for {row.course} and notifies them. Approving enrolls them in the chosen batch.</>}
+              confirmLabel="Record decision"/></div>
           </AdmissionForm>}
           <SectionCard title="Decision history">
             {decisions.length?<ol className="grid gap-3">{decisions.map(d=><li key={d.id} className="grid gap-1 rounded-xl bg-muted p-3 text-sm">

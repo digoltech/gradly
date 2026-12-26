@@ -17,14 +17,16 @@ import { Text } from "./fields";
 import { updateIntern } from "./actions";
 import { id,unresolvedStates } from "./rules";
 
-export async function InternArea({area,selected}:{area:"overview"|"onboarding"|"enrollments"|"profile";selected?:string}){
+export async function InternArea({area,selected}:{area:"overview"|"onboarding"|"enrollments";selected?:string}){
   const actor=await requireIdentity();
   const db=getDb();
-  const [profile]=await db.select().from(internProfiles).where(eq(internProfiles.userId,actor.id));
+  const matches=await db.select({profile:{internCode:internProfiles.internCode},enrollment:enrollments,batch:batches,course:courses.title,mentor:user.name})
+    .from(internProfiles).leftJoin(enrollments,eq(enrollments.profileId,internProfiles.id))
+    .leftJoin(batches,eq(batches.id,enrollments.batchId)).leftJoin(courses,eq(courses.id,batches.courseId)).leftJoin(user,eq(user.id,batches.mentorId))
+    .where(eq(internProfiles.userId,actor.id)).orderBy(desc(enrollments.startsOn),desc(enrollments.id));
+  const profile=matches[0]?.profile;
   if(!profile)redirect("/access-denied");
-  const rows=await db.select({enrollment:enrollments,batch:batches,course:courses.title,mentor:user.name}).from(enrollments)
-    .innerJoin(batches,eq(batches.id,enrollments.batchId)).innerJoin(courses,eq(courses.id,batches.courseId)).leftJoin(user,eq(user.id,batches.mentorId))
-    .where(eq(enrollments.profileId,profile.id)).orderBy(desc(enrollments.startsOn),desc(enrollments.id));
+  const rows=matches.flatMap(({enrollment,batch,course,mentor})=>enrollment && batch && course!==null ? [{enrollment,batch,course,mentor}] : []);
   const active=rows.filter(x=>unresolvedStates.some(state=>state===x.enrollment.state));
   const choice=selected?rows.find(x=>x.enrollment.id===selected):active[0]??rows[0];
   if(selected&&!choice)notFound();
@@ -34,23 +36,13 @@ export async function InternArea({area,selected}:{area:"overview"|"onboarding"|"
         action={<Button asChild variant="outline"><Link href="/application/status">Check application status</Link></Button>}/></>;
     return <InternOverview actor={actor} choice={choice} course={choice.course}/>;
   }
-  const title={onboarding:"Onboarding",enrollments:"Enrollments",profile:"My profile"}[area];
+  const title={onboarding:"Onboarding",enrollments:"Enrollments"}[area];
   const picker=active.length>1&&area==="onboarding"?<nav aria-label="Select enrollment" className="flex flex-wrap gap-2">{active.map(row=>
     <Button key={row.enrollment.id} asChild variant={row.enrollment.id===choice?.enrollment.id?"secondary":"outline"}>
       <Link aria-current={row.enrollment.id===choice?.enrollment.id?"page":undefined} href={`/intern/onboarding?enrollment=${row.enrollment.id}`}>{row.batch.label}</Link>
     </Button>)}</nav>:null;
   return <><PageHeader title={title} context={area==="onboarding"&&choice?[choice.course,choice.batch.label]:[profile.internCode]}/>
     {picker}
-    {area==="profile"&&<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <SectionCard title="Account details" description="Contact the program team to change these.">
-        <KeyValueList items={[{label:"Email",value:actor.email},{label:"Intern ID",value:profile.internCode},
-          {label:"Education",value:`${profile.degree}, ${profile.college}`},{label:"Graduation year",value:profile.graduationYear}]}/>
-      </SectionCard>
-      <AdmissionForm action={updateIntern} label="Save profile"><input type="hidden" name="intent" value="profile"/>
-        <h2 className="text-lg font-semibold">Contact and skills</h2>
-        <Text name="phone" label="Phone" value={profile.phone} type="tel" required/><Text name="skills" label="Skills" value={profile.skills} area required/>
-        <Text name="portfolio" label="Portfolio link" value={profile.portfolio} type="url"/>
-      </AdmissionForm></div>}
     {area === "enrollments" && <DataTable title="Enrollment history" filterKeys={["state", "course"]}
       columns={[{ key: "course", label: "Course" }, { key: "batch", label: "Batch" }, { key: "state", label: "Status", status: true },
         { key: "start", label: "Start date" }, { key: "end", label: "End date" }]}
@@ -116,4 +108,24 @@ export async function AssignedBatches(){
     rows={rows.map(batch => ({ id: batch.id, href: `/mentor/batches/${batch.id}`,
       cells: { name: batch.label, start: batch.startsOn, end: batch.endsOn, state: batch.status },
     }))} empty="No batches assigned." />;
+}
+
+
+export async function InternProfile() {
+  const actor = await requireIdentity();
+  const [profile] = await getDb().select().from(internProfiles).where(eq(internProfiles.userId, actor.id));
+  if (!profile) redirect("/access-denied");
+  return <>
+    <PageHeader title="My profile" context={[profile.internCode]} />
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <SectionCard title="Account details" description="Contact the program team to change these.">
+        <KeyValueList items={[{label:"Email",value:actor.email},{label:"Intern ID",value:profile.internCode},
+          {label:"Education",value:`${profile.degree}, ${profile.college}`},{label:"Graduation year",value:profile.graduationYear}]}/>
+      </SectionCard>
+      <AdmissionForm action={updateIntern} label="Save profile"><input type="hidden" name="intent" value="profile"/>
+        <h2 className="text-lg font-semibold">Contact and skills</h2>
+        <Text name="phone" label="Phone" value={profile.phone} type="tel" required/><Text name="skills" label="Skills" value={profile.skills} area required/>
+        <Text name="portfolio" label="Portfolio link" value={profile.portfolio} type="url"/>
+      </AdmissionForm></div>
+  </>;
 }

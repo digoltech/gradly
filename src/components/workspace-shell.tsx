@@ -18,7 +18,7 @@ import { accountLinks, allDestinations, internPersonal, internPrimary, navigatio
 import { ThemeToggle } from "./theme";
 import { Button } from "./ui/button";
 
-const sidebarPreference = "gradly-sidebar-collapsed";
+const sidebarPreference = "gradmy-sidebar-collapsed";
 let sidebarFallback = "";
 
 /** "" means no stored choice yet, so the role default applies. */

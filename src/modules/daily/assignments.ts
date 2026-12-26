@@ -1,6 +1,6 @@
 import { and,desc,eq,inArray,sql } from "drizzle-orm";
 import { formatDate } from "@/lib/dates";
-import type { GradlyDb,GradlyTransaction } from "@/db/runtime";
+import type { GradmyDb,GradmyTransaction } from "@/db/runtime";
 import { allocations,assignmentAttempts,assignmentReviews,assignments,assignmentUploads,enrollments,internProfiles,lessons,notification } from "@/db/schema";
 import { AdmissionError } from "@/modules/admissions/rules";
 import { applicantChange,audit } from "@/modules/admissions/service";
@@ -12,7 +12,7 @@ type AssignmentInput=Omit<typeof assignments.$inferInsert,"authorId"|"status"|"i
 const validLink=(text:string)=>{try{const url=new URL(text);return ["https:","http:"].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}};
 const editable=["assigned","draft","revision"];
 
-export async function configureAssignment(db:GradlyDb,actor:string,input:AssignmentInput,mode:"draft"|"published"|"archived",ids:string[],id?:string){
+export async function configureAssignment(db:GradmyDb,actor:string,input:AssignmentInput,mode:"draft"|"published"|"archived",ids:string[],id?:string){
   return staffChange(db,actor,input.batchId,async(tx,batch)=>{
     if(input.opensAt>=input.dueAt)throw new AdmissionError("The deadline must follow the open time.");
     if(input.lessonId){
@@ -54,7 +54,7 @@ export async function configureAssignment(db:GradlyDb,actor:string,input:Assignm
     return saved.id;
   });
 }
-export async function ownAllocation(tx:GradlyTransaction,actor:string,id:string,now:Date){
+export async function ownAllocation(tx:GradmyTransaction,actor:string,id:string,now:Date){
   const [row]=await tx.select({allocation:allocations,assignment:assignments}).from(allocations).innerJoin(assignments,eq(assignments.id,allocations.assignmentId)).where(eq(allocations.id,id));
   if(!row)throw new AdmissionError("Assignment unavailable.");
   const {batch,enrollment}=await ownedEnrollment(tx,actor,row.allocation.enrollmentId);
@@ -68,7 +68,7 @@ function verifyWindow(assignment:Assignment,due:Date,now:Date){
   if(late&&!assignment.allowLate)throw new AdmissionError("The submission deadline has passed.");
   return late;
 }
-export async function saveAttempt(db:GradlyDb,actor:string,id:string,body:string,submit:boolean,now=new Date()){
+export async function saveAttempt(db:GradmyDb,actor:string,id:string,body:string,submit:boolean,now=new Date()){
   return applicantChange(db,actor,async tx=>{
     const {allocation,assignment}=await ownAllocation(tx,actor,id,now);
     if(submit&&allocation.status==="submitted")return;
@@ -96,7 +96,7 @@ export async function saveAttempt(db:GradlyDb,actor:string,id:string,body:string
     await audit(tx,actor,"assignment.submitted","allocation",id);
   });
 }
-export async function saveReview(db:GradlyDb,actor:string,batchId:string,attemptId:string,review:{marks:number|null;feedback:string;privateNote:string;revision:boolean;newDeadline:Date|null;publish:boolean}){
+export async function saveReview(db:GradmyDb,actor:string,batchId:string,attemptId:string,review:{marks:number|null;feedback:string;privateNote:string;revision:boolean;newDeadline:Date|null;publish:boolean}){
   return staffChange(db,actor,batchId,async(tx,batch)=>{
     const [row]=await tx.select({attempt:assignmentAttempts,allocation:allocations,assignment:assignments,userId:internProfiles.userId})
       .from(assignmentAttempts).innerJoin(allocations,eq(allocations.id,assignmentAttempts.allocationId))

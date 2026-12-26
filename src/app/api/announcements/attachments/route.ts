@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and,eq,sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import type { GradlyTransaction } from "@/db/runtime";
+import type { GradmyTransaction } from "@/db/runtime";
 import { announcementAttachments,announcementRecipients,announcements } from "@/db/schema";
 import { appOrigin } from "@/lib/env";
 import { getIdentity } from "@/modules/auth/server";
@@ -39,8 +39,8 @@ export async function POST(request:Request){
       if(attachment?.status!=="clean"||!item.publishedAt||!recipient)throw new AdmissionError("Attachment unavailable.");
       return Response.json({url:await signCleanDownload(storage.client,Bucket,attachment)});
     }
-    const change=<T,>(run:(tx:GradlyTransaction)=>Promise<T>)=>{
-      const safe=async(tx:GradlyTransaction)=>{
+    const change=<T,>(run:(tx:GradmyTransaction)=>Promise<T>)=>{
+      const safe=async(tx:GradmyTransaction)=>{
         const [latest]=await tx.select().from(announcements).where(eq(announcements.id,announcementId));
         if(!latest?.draft||latest.archivedAt||latest.publishedAt||(!admin&&latest.authorId!==actor.id))
           throw new AdmissionError("Choose a draft announcement you can manage.");

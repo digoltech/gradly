@@ -1,6 +1,10 @@
 import { Announcements } from "@/modules/closure/announcement-ui";
 
-export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){
-  const query=await searchParams;
-  return <Announcements role="admin" scope={query.scope}/>;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const query = await searchParams;
+  return <Announcements role="admin" scope={query.scope} />;
 }

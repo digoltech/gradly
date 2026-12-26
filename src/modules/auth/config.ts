@@ -7,7 +7,12 @@ import type { GradmyDb } from "@/db/runtime";
 import * as schema from "@/db/schema";
 import { authConfig } from "@/lib/env";
 import { queueEmail } from "@/modules/notifications/outbox";
-import { emailFormSchema, resetPasswordSchema, signInSchema, signUpSchema } from "./schemas";
+import {
+  emailFormSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "./schemas";
 
 const oneHour = 60 * 60;
 const resetExpiry = 30 * 60;
@@ -17,12 +22,17 @@ const validatedPaths = {
   "/sign-in/email": signInSchema,
   "/send-verification-email": emailFormSchema,
   "/request-password-reset": emailFormSchema,
-  "/reset-password": z.object({ newPassword: resetPasswordSchema.shape.password }),
+  "/reset-password": z.object({
+    newPassword: resetPasswordSchema.shape.password,
+  }),
 } as const;
 
 async function activeUser(db: GradmyDb, id: string) {
-  const [account] = await db.select({ status: schema.user.status }).from(schema.user)
-    .where(eq(schema.user.id, id)).limit(1);
+  const [account] = await db
+    .select({ status: schema.user.status })
+    .from(schema.user)
+    .where(eq(schema.user.id, id))
+    .limit(1);
   return account?.status === "active";
 }
 
@@ -38,10 +48,18 @@ export function createAuth(db: GradmyDb) {
     disabledPaths: ["/change-email", "/delete-user"],
     user: {
       additionalFields: {
-        status: { type: ["active", "suspended"], required: false, defaultValue: "active", input: false },
+        status: {
+          type: ["active", "suspended"],
+          required: false,
+          defaultValue: "active",
+          input: false,
+        },
       },
     },
-    advanced: { database: { joins: true }, useSecureCookies: baseURL.startsWith("https://") },
+    advanced: {
+      database: { joins: true },
+      useSecureCookies: baseURL.startsWith("https://"),
+    },
     session: { cookieCache: { enabled: false } },
     rateLimit: {
       enabled: true,
@@ -61,14 +79,18 @@ export function createAuth(db: GradmyDb) {
         const rule = validatedPaths[path];
         if (!rule) return;
         const result = rule.safeParse(context.body);
-        if (!result.success) throw new APIError("BAD_REQUEST", { message: "Check the information you entered." });
+        if (!result.success)
+          throw new APIError("BAD_REQUEST", {
+            message: "Check the information you entered.",
+          });
         return { context: { body: { ...context.body, ...result.data } } };
       }),
     },
     databaseHooks: {
       session: {
         create: {
-          before: async (session) => (await activeUser(db, session.userId)) ? undefined : false,
+          before: async (session) =>
+            (await activeUser(db, session.userId)) ? undefined : false,
         },
       },
     },
@@ -82,7 +104,12 @@ export function createAuth(db: GradmyDb) {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         if (!(await activeUser(db, user.id))) return;
-        await queueEmail(db, "reset_password", { to: user.email, url }, new Date(Date.now() + resetExpiry * 1_000));
+        await queueEmail(
+          db,
+          "reset_password",
+          { to: user.email, url },
+          new Date(Date.now() + resetExpiry * 1_000),
+        );
       },
     },
     emailVerification: {
@@ -91,7 +118,12 @@ export function createAuth(db: GradmyDb) {
       expiresIn: oneHour,
       sendVerificationEmail: async ({ user, url }) => {
         if (!(await activeUser(db, user.id))) return;
-        await queueEmail(db, "verify_email", { to: user.email, url }, new Date(Date.now() + oneHour * 1_000));
+        await queueEmail(
+          db,
+          "verify_email",
+          { to: user.email, url },
+          new Date(Date.now() + oneHour * 1_000),
+        );
       },
     },
   });

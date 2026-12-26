@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import { hashPassword } from "better-auth/crypto";
 import { eq, sql } from "drizzle-orm";
@@ -72,7 +72,8 @@ import {
 import { databaseUrl } from "../src/lib/env";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const isoDate = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+const isoDate = (offsetDays: number) =>
+  new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
 const relTime = (offsetDays: number, hour = 10) => {
   const d = new Date(Date.now() + offsetDays * DAY_MS);
   d.setUTCHours(hour, 0, 0, 0);
@@ -82,7 +83,8 @@ const detUuid = (seed: string) => {
   const h = createHash("sha256").update(`gradmy-demo:${seed}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
-const detId = (seed: string) => `gm_${createHash("sha256").update(`gradmy-demo:${seed}`).digest("hex").slice(0, 24)}`;
+const detId = (seed: string) =>
+  `gm_${createHash("sha256").update(`gradmy-demo:${seed}`).digest("hex").slice(0, 24)}`;
 
 const DEMO_PASSWORD = process.env.GRADMY_DEMO_PASSWORD || "GradmyDemo#2026";
 
@@ -93,9 +95,14 @@ async function main() {
   const db = conn.db;
 
   try {
-    const existingCourses = await db.select({ id: courses.id }).from(courses).where(eq(courses.slug, "full-stack-web-engineering"));
+    const existingCourses = await db
+      .select({ id: courses.id })
+      .from(courses)
+      .where(eq(courses.slug, "full-stack-web-engineering"));
     if (existingCourses.length > 0 && process.env.GRADMY_SEED_FORCE !== "1") {
-      console.log("Demo data already seeded (full-stack-web-engineering exists). Set GRADMY_SEED_FORCE=1 to skip check.");
+      console.log(
+        "Demo data already seeded (full-stack-web-engineering exists). Set GRADMY_SEED_FORCE=1 to skip check.",
+      );
       return;
     }
 
@@ -113,7 +120,12 @@ async function main() {
       // 1. Organization settings (singleton id=1)
       await tx
         .insert(organizationSettings)
-        .values({ id: 1, name: "Gradmy", timeZone: "Asia/Kolkata", updatedAt: new Date() })
+        .values({
+          id: 1,
+          name: "Gradmy",
+          timeZone: "Asia/Kolkata",
+          updatedAt: new Date(),
+        })
         .onConflictDoUpdate({
           target: organizationSettings.id,
           set: { name: "Gradmy", updatedAt: new Date() },
@@ -128,13 +140,22 @@ async function main() {
         grantedBy?: string,
       ) => {
         const normalized = email.trim().toLowerCase();
-        const [found] = await tx.select({ id: user.id }).from(user).where(eq(user.email, normalized));
+        const [found] = await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.email, normalized));
         let userId = found?.id;
         if (!userId) {
           userId = detId(`user:${key}`);
           await tx
             .insert(user)
-            .values({ id: userId, name, email: normalized, emailVerified: true, status: "active" })
+            .values({
+              id: userId,
+              name,
+              email: normalized,
+              emailVerified: true,
+              status: "active",
+            })
             .onConflictDoNothing();
           await tx
             .insert(account)
@@ -150,24 +171,81 @@ async function main() {
         if (role) {
           await tx
             .insert(roleGrant)
-            .values({ userId, role, grantedBy: grantedBy ?? primaryAdmin?.id ?? userId })
+            .values({
+              userId,
+              role,
+              grantedBy: grantedBy ?? primaryAdmin?.id ?? userId,
+            })
             .onConflictDoNothing();
         }
         return userId;
       };
 
-      const adminId = primaryAdmin?.id ?? (await ensureUser("admin", "Gradmy Admin", "admin@gradmy.demo", "admin"));
-      const mentorArjunId = await ensureUser("mentor-arjun", "Arjun Mehta", "mentor.arjun@gradmy.demo", "mentor", adminId);
-      const mentorPriyaId = await ensureUser("mentor-priya", "Priya Nair", "mentor.priya@gradmy.demo", "mentor", adminId);
-      const mgmtKavyaId = await ensureUser("mgmt-kavya", "Kavya Sharma", "mgmt.kavya@gradmy.demo", "management", adminId);
+      const adminId =
+        primaryAdmin?.id ??
+        (await ensureUser(
+          "admin",
+          "Gradmy Admin",
+          "admin@gradmy.demo",
+          "admin",
+        ));
+      const mentorArjunId = await ensureUser(
+        "mentor-arjun",
+        "Arjun Mehta",
+        "mentor.arjun@gradmy.demo",
+        "mentor",
+        adminId,
+      );
+      const mentorPriyaId = await ensureUser(
+        "mentor-priya",
+        "Priya Nair",
+        "mentor.priya@gradmy.demo",
+        "mentor",
+        adminId,
+      );
+      const mgmtKavyaId = await ensureUser(
+        "mgmt-kavya",
+        "Kavya Sharma",
+        "mgmt.kavya@gradmy.demo",
+        "management",
+        adminId,
+      );
 
-      const internAaravId = await ensureUser("intern-aarav", "Aarav Patel", "aarav.patel@gradmy.demo");
-      const internDiyaId = await ensureUser("intern-diya", "Diya Verma", "diya.verma@gradmy.demo");
-      const internRohanId = await ensureUser("intern-rohan", "Rohan Kulkarni", "rohan.kulkarni@gradmy.demo");
-      const internSnehaId = await ensureUser("intern-sneha", "Sneha Iyer", "sneha.iyer@gradmy.demo");
-      const internVikramId = await ensureUser("intern-vikram", "Vikram Desai", "vikram.desai@gradmy.demo");
-      const applicantMeeraId = await ensureUser("applicant-meera", "Meera Joshi", "meera.joshi@gradmy.demo");
-      const applicantKabirId = await ensureUser("applicant-kabir", "Kabir Singh", "kabir.singh@gradmy.demo");
+      const internAaravId = await ensureUser(
+        "intern-aarav",
+        "Aarav Patel",
+        "aarav.patel@gradmy.demo",
+      );
+      const internDiyaId = await ensureUser(
+        "intern-diya",
+        "Diya Verma",
+        "diya.verma@gradmy.demo",
+      );
+      const internRohanId = await ensureUser(
+        "intern-rohan",
+        "Rohan Kulkarni",
+        "rohan.kulkarni@gradmy.demo",
+      );
+      const internSnehaId = await ensureUser(
+        "intern-sneha",
+        "Sneha Iyer",
+        "sneha.iyer@gradmy.demo",
+      );
+      const internVikramId = await ensureUser(
+        "intern-vikram",
+        "Vikram Desai",
+        "vikram.desai@gradmy.demo",
+      );
+      const applicantMeeraId = await ensureUser(
+        "applicant-meera",
+        "Meera Joshi",
+        "meera.joshi@gradmy.demo",
+      );
+      const applicantKabirId = await ensureUser(
+        "applicant-kabir",
+        "Kabir Singh",
+        "kabir.singh@gradmy.demo",
+      );
 
       // Sample verification record (expired demo record so verifications table is non-empty)
       await tx
@@ -188,7 +266,9 @@ async function main() {
           id: invId,
           email: "ananya.rao@gradmy.demo",
           role: "mentor",
-          tokenHash: createHash("sha256").update("gradmy-demo-invite-token-1").digest("hex"),
+          tokenHash: createHash("sha256")
+            .update("gradmy-demo-invite-token-1")
+            .digest("hex"),
           status: "pending",
           invitedBy: adminId,
           expiresAt: relTime(7),
@@ -221,7 +301,10 @@ async function main() {
         "MS Ramaiah Institute of Technology",
       ];
       for (const name of collegeNames) {
-        await tx.insert(colleges).values({ id: detUuid(`college:${name}`), name, archived: false }).onConflictDoNothing();
+        await tx
+          .insert(colleges)
+          .values({ id: detUuid(`college:${name}`), name, archived: false })
+          .onConflictDoNothing();
       }
 
       // 4. Registration Forms
@@ -260,12 +343,16 @@ async function main() {
             slug: "full-stack-web-engineering",
             title: "Full-Stack Web Engineering",
             category: "Engineering",
-            description: "Build production-grade TypeScript, Next.js, and PostgreSQL web applications through weekly sprints and real team capstones.",
+            description:
+              "Build production-grade TypeScript, Next.js, and PostgreSQL web applications through weekly sprints and real team capstones.",
             durationWeeks: 12,
-            objectives: "Ship accessible React UIs, design normalized SQL schemas, implement authentication, write automated tests, and deploy reliably.",
-            prerequisites: "Working knowledge of HTML, CSS, JavaScript, and Git basics.",
+            objectives:
+              "Ship accessible React UIs, design normalized SQL schemas, implement authentication, write automated tests, and deploy reliably.",
+            prerequisites:
+              "Working knowledge of HTML, CSS, JavaScript, and Git basics.",
             stack: "TypeScript, Next.js, Tailwind CSS, PostgreSQL, Drizzle ORM",
-            completionRules: "80% attendance, all required lessons, 3 graded assignments, 1 final assessment, and team capstone evaluation.",
+            completionRules:
+              "80% attendance, all required lessons, 3 graded assignments, 1 final assessment, and team capstone evaluation.",
             opensOn: isoDate(-45),
             closesOn: isoDate(45),
             status: "published",
@@ -275,12 +362,16 @@ async function main() {
             slug: "applied-ai-data-systems",
             title: "Applied AI & Data Systems",
             category: "Data & AI",
-            description: "Learn practical data engineering, LLM workflow integration, evaluation harnesses, and backend APIs for intelligent products.",
+            description:
+              "Learn practical data engineering, LLM workflow integration, evaluation harnesses, and backend APIs for intelligent products.",
             durationWeeks: 10,
-            objectives: "Build ETL pipelines, design vector search and RAG flows, measure model output quality, and deploy monitored APIs.",
-            prerequisites: "Python fundamentals, basic SQL, and comfort with REST APIs.",
+            objectives:
+              "Build ETL pipelines, design vector search and RAG flows, measure model output quality, and deploy monitored APIs.",
+            prerequisites:
+              "Python fundamentals, basic SQL, and comfort with REST APIs.",
             stack: "Python, FastAPI, PostgreSQL, pgvector, TypeScript",
-            completionRules: "75% attendance, required modules, graded lab tasks, and capstone demo.",
+            completionRules:
+              "75% attendance, required modules, graded lab tasks, and capstone demo.",
             opensOn: isoDate(-20),
             closesOn: isoDate(60),
             status: "published",
@@ -290,12 +381,17 @@ async function main() {
             slug: "ui-ux-product-design",
             title: "UI/UX Product Design",
             category: "Design",
-            description: "Master user research, design systems, interactive prototyping, and accessibility audits for modern SaaS products.",
+            description:
+              "Master user research, design systems, interactive prototyping, and accessibility audits for modern SaaS products.",
             durationWeeks: 8,
-            objectives: "Conduct usability tests, build Figma component libraries, validate flows, and hand off clean developer specs.",
-            prerequisites: "Curiosity for digital products and basic Figma familiarity.",
-            stack: "Figma, Design Systems, Accessibility (WCAG 2.2), Prototyping",
-            completionRules: "80% attendance, design critiques, portfolio case study, and final review.",
+            objectives:
+              "Conduct usability tests, build Figma component libraries, validate flows, and hand off clean developer specs.",
+            prerequisites:
+              "Curiosity for digital products and basic Figma familiarity.",
+            stack:
+              "Figma, Design Systems, Accessibility (WCAG 2.2), Prototyping",
+            completionRules:
+              "80% attendance, design critiques, portfolio case study, and final review.",
             opensOn: isoDate(-10),
             closesOn: isoDate(50),
             status: "published",
@@ -305,12 +401,15 @@ async function main() {
             slug: "cloud-devops-foundations",
             title: "Cloud & DevOps Foundations",
             category: "Infrastructure",
-            description: "Draft program covering CI/CD pipelines, containers, observability, and secure cloud deployments.",
+            description:
+              "Draft program covering CI/CD pipelines, containers, observability, and secure cloud deployments.",
             durationWeeks: 8,
-            objectives: "Containerize apps, automate builds/tests, monitor services, and handle rollback procedures.",
+            objectives:
+              "Containerize apps, automate builds/tests, monitor services, and handle rollback procedures.",
             prerequisites: "Linux CLI basics and Git workflows.",
             stack: "Docker, GitHub Actions, Linux, OpenTelemetry",
-            completionRules: "80% attendance and practical infrastructure labs.",
+            completionRules:
+              "80% attendance and practical infrastructure labs.",
             status: "draft",
           },
         ])
@@ -329,28 +428,32 @@ async function main() {
             id: currWebV1,
             courseId: courseWebId,
             version: 1,
-            overview: "Twelve-week core track covering modern web foundations, full-stack data flows, authentication, testing, and deployment.",
+            overview:
+              "Twelve-week core track covering modern web foundations, full-stack data flows, authentication, testing, and deployment.",
             publishedAt: relTime(-60),
           },
           {
             id: currWebV2,
             courseId: courseWebId,
             version: 2,
-            overview: "Draft refresh adding React Server Components deep-dive and performance profiling module.",
+            overview:
+              "Draft refresh adding React Server Components deep-dive and performance profiling module.",
             publishedAt: null,
           },
           {
             id: currAiV1,
             courseId: courseAiId,
             version: 1,
-            overview: "Ten-week track focused on Python APIs, structured evaluation, and production RAG systems.",
+            overview:
+              "Ten-week track focused on Python APIs, structured evaluation, and production RAG systems.",
             publishedAt: relTime(-30),
           },
           {
             id: currDesignV1,
             courseId: courseDesignId,
             version: 1,
-            overview: "Eight-week design studio from discovery interviews to tokenized Figma systems and accessibility QA.",
+            overview:
+              "Eight-week design studio from discovery interviews to tokenized Figma systems and accessibility QA.",
             publishedAt: relTime(-20),
           },
         ])
@@ -397,7 +500,8 @@ async function main() {
           position: 1,
           title: "TypeScript Type System & Strict Mode",
           body: "Learn discriminated unions, generics, narrowing, and why strict compiler settings prevent production bugs.",
-          objectives: "Model domain states safely and eliminate implicit `any` types.",
+          objectives:
+            "Model domain states safely and eliminate implicit `any` types.",
           resourceUrl: "https://www.typescriptlang.org/docs/",
           resourceId: lessonRes1,
           releaseDay: 0,
@@ -412,7 +516,8 @@ async function main() {
           position: 2,
           title: "Next.js App Router & Server Components",
           body: "Structure routes, nested layouts, server actions, and streaming boundaries for responsive UX.",
-          objectives: "Separate server data fetching from interactive client components cleanly.",
+          objectives:
+            "Separate server data fetching from interactive client components cleanly.",
           releaseDay: 2,
           required: true,
         },
@@ -425,7 +530,8 @@ async function main() {
           position: 3,
           title: "PostgreSQL Schema Design & Drizzle ORM",
           body: "Design normalized relational tables with foreign keys, check constraints, and composite indexes.",
-          objectives: "Write safe parameterized queries and manage schema migrations.",
+          objectives:
+            "Write safe parameterized queries and manage schema migrations.",
           resourceId: lessonRes2,
           releaseDay: 5,
           required: true,
@@ -439,7 +545,8 @@ async function main() {
           position: 4,
           title: "Authentication, Sessions & Role Guards",
           body: "Protect routes, enforce server-side RBAC, and audit sensitive administrative actions.",
-          objectives: "Implement least-privilege checks on every server mutation.",
+          objectives:
+            "Implement least-privilege checks on every server mutation.",
           releaseDay: 8,
           required: true,
         },
@@ -452,7 +559,8 @@ async function main() {
           position: 5,
           title: "Automated Testing & Accessibility QA",
           body: "Write Vitest unit/integration tests and verify keyboard navigation, focus states, and contrast.",
-          objectives: "Deliver WCAG-compliant features backed by repeatable tests.",
+          objectives:
+            "Deliver WCAG-compliant features backed by repeatable tests.",
           releaseDay: 12,
           required: false,
         },
@@ -465,7 +573,8 @@ async function main() {
           position: 1,
           title: "Structured Data Ingestion & Validation",
           body: "Build deterministic ingestion scripts with Pydantic schemas and idempotent database upserts.",
-          objectives: "Handle dirty input data safely and log pipeline metrics.",
+          objectives:
+            "Handle dirty input data safely and log pipeline metrics.",
           releaseDay: 0,
           required: true,
         },
@@ -478,7 +587,8 @@ async function main() {
           position: 1,
           title: "Design Tokens & Bento Workspace Layouts",
           body: "Create scalable color, spacing, and typography tokens with balanced light/dark contrast.",
-          objectives: "Deliver a cohesive token system ready for CSS variables.",
+          objectives:
+            "Deliver a cohesive token system ready for CSS variables.",
           releaseDay: 0,
           required: true,
         },
@@ -504,10 +614,13 @@ async function main() {
             capacity: 25,
             mode: "hybrid",
             timeZone: "Asia/Kolkata",
-            schedule: "Mon–Fri, 10:00 AM – 6:00 PM IST (Daily standup at 10:15 AM)",
+            schedule:
+              "Mon–Fri, 10:00 AM – 6:00 PM IST (Daily standup at 10:15 AM)",
             holidays: "Republic Day, Holi",
-            policy: "Maintain at least 80% attendance and submit weekly progress updates every Friday.",
-            joiningInstructions: "Bring your laptop, verify your Gradmy account, and complete the environment setup checklist before Day 1.",
+            policy:
+              "Maintain at least 80% attendance and submit weekly progress updates every Friday.",
+            joiningInstructions:
+              "Bring your laptop, verify your Gradmy account, and complete the environment setup checklist before Day 1.",
             status: "active",
           },
           {
@@ -523,8 +636,10 @@ async function main() {
             timeZone: "Asia/Kolkata",
             schedule: "Mon–Fri, 10:00 AM – 6:00 PM IST",
             holidays: "Independence Day",
-            policy: "Standard remote cohort attendance and sprint review policy.",
-            joiningInstructions: "Join the cohort kickoff call 10 minutes early and test microphone permissions.",
+            policy:
+              "Standard remote cohort attendance and sprint review policy.",
+            joiningInstructions:
+              "Join the cohort kickoff call 10 minutes early and test microphone permissions.",
             status: "completed",
           },
           {
@@ -541,7 +656,8 @@ async function main() {
             schedule: "Mon–Fri, 9:30 AM – 5:30 PM IST",
             holidays: "Makar Sankranti",
             policy: "Complete Python pre-work before orientation.",
-            joiningInstructions: "Access credentials and repo invites will be shared 48 hours prior to kickoff.",
+            joiningInstructions:
+              "Access credentials and repo invites will be shared 48 hours prior to kickoff.",
             status: "upcoming",
           },
         ])
@@ -612,7 +728,11 @@ async function main() {
             })
             .onConflictDoNothing();
 
-          if (status === "approved" || status === "rejected" || status === "revision") {
+          if (
+            status === "approved" ||
+            status === "rejected" ||
+            status === "revision"
+          ) {
             await tx
               .insert(applicationDecisions)
               .values({
@@ -626,7 +746,10 @@ async function main() {
                     : status === "revision"
                       ? "Please upload an updated resume with your latest GitHub project links."
                       : "Thank you for applying. Please reapply for the next cohort after completing prerequisites.",
-                internalNotes: status === "approved" ? "Cleared technical screening cleanly." : "Needs stronger backend exposure.",
+                internalNotes:
+                  status === "approved"
+                    ? "Cleared technical screening cleanly."
+                    : "Needs stronger backend exposure.",
               })
               .onConflictDoNothing();
           }
@@ -634,12 +757,60 @@ async function main() {
         return appId;
       };
 
-      const appAarav = await makeApp("aarav", internAaravId, courseWebId, batchActiveId, "approved", "Aarav Patel", collegeNames[0]);
-      const appDiya = await makeApp("diya", internDiyaId, courseWebId, batchActiveId, "approved", "Diya Verma", collegeNames[1]);
-      const appRohan = await makeApp("rohan", internRohanId, courseWebId, batchActiveId, "approved", "Rohan Kulkarni", collegeNames[2]);
-      const appSneha = await makeApp("sneha", internSnehaId, courseWebId, batchCompletedId, "approved", "Sneha Iyer", collegeNames[3]);
-      const appVikram = await makeApp("vikram", internVikramId, courseAiId, batchUpcomingId, "approved", "Vikram Desai", collegeNames[4]);
-      const appMeera = await makeApp("meera", applicantMeeraId, courseWebId, batchActiveId, "pending", "Meera Joshi", collegeNames[0]);
+      const appAarav = await makeApp(
+        "aarav",
+        internAaravId,
+        courseWebId,
+        batchActiveId,
+        "approved",
+        "Aarav Patel",
+        collegeNames[0],
+      );
+      const appDiya = await makeApp(
+        "diya",
+        internDiyaId,
+        courseWebId,
+        batchActiveId,
+        "approved",
+        "Diya Verma",
+        collegeNames[1],
+      );
+      const appRohan = await makeApp(
+        "rohan",
+        internRohanId,
+        courseWebId,
+        batchActiveId,
+        "approved",
+        "Rohan Kulkarni",
+        collegeNames[2],
+      );
+      const appSneha = await makeApp(
+        "sneha",
+        internSnehaId,
+        courseWebId,
+        batchCompletedId,
+        "approved",
+        "Sneha Iyer",
+        collegeNames[3],
+      );
+      const appVikram = await makeApp(
+        "vikram",
+        internVikramId,
+        courseAiId,
+        batchUpcomingId,
+        "approved",
+        "Vikram Desai",
+        collegeNames[4],
+      );
+      const appMeera = await makeApp(
+        "meera",
+        applicantMeeraId,
+        courseWebId,
+        batchActiveId,
+        "pending",
+        "Meera Joshi",
+        collegeNames[0],
+      );
       await makeApp(
         "kabir",
         applicantKabirId,
@@ -680,7 +851,8 @@ async function main() {
             phone: "+91 9822233344",
             college: collegeNames[2],
             source: "Website",
-            message: "Can final-year students join the hybrid batch remotely for exams?",
+            message:
+              "Can final-year students join the hybrid batch remotely for exams?",
             courseId: courseWebId,
             ownerId: mentorArjunId,
             status: "contacted",
@@ -722,9 +894,24 @@ async function main() {
       await tx
         .insert(inquiryEvents)
         .values([
-          { id: detUuid("inqev:1"), inquiryId: inq2, authorId: mentorArjunId, note: "Shared exam-week flexibility guidelines over email." },
-          { id: detUuid("inqev:2"), inquiryId: inq3, authorId: mgmtKavyaId, note: "Scheduled a 15-minute discovery call for Friday." },
-          { id: detUuid("inqev:3"), inquiryId: inq4, authorId: adminId, note: "Converted inquiry into a formal application." },
+          {
+            id: detUuid("inqev:1"),
+            inquiryId: inq2,
+            authorId: mentorArjunId,
+            note: "Shared exam-week flexibility guidelines over email.",
+          },
+          {
+            id: detUuid("inqev:2"),
+            inquiryId: inq3,
+            authorId: mgmtKavyaId,
+            note: "Scheduled a 15-minute discovery call for Friday.",
+          },
+          {
+            id: detUuid("inqev:3"),
+            inquiryId: inq4,
+            authorId: adminId,
+            note: "Converted inquiry into a formal application.",
+          },
         ])
         .onConflictDoNothing();
 
@@ -740,7 +927,14 @@ async function main() {
         curriculumId: string,
         startsOn: string,
         endsOn: string,
-        state: "upcoming" | "active" | "on_hold" | "extended" | "completed" | "discontinued" | "terminated",
+        state:
+          | "upcoming"
+          | "active"
+          | "on_hold"
+          | "extended"
+          | "completed"
+          | "discontinued"
+          | "terminated",
       ) => {
         const profileId = detUuid(`prof:${key}`);
         const enrollmentId = detUuid(`enr:${key}`);
@@ -781,18 +975,82 @@ async function main() {
             id: detUuid(`enrev:${key}`),
             enrollmentId,
             actorId: adminId,
-            detail: { event: "enrolled", state, note: `Assigned to batch starting ${startsOn}` },
+            detail: {
+              event: "enrolled",
+              state,
+              note: `Assigned to batch starting ${startsOn}`,
+            },
           })
           .onConflictDoNothing();
 
         return { profileId, enrollmentId };
       };
 
-      const enrAarav = await makeIntern("aarav", internAaravId, "GM-2026-001", "Aarav Patel", collegeNames[0], appAarav, batchActiveId, currWebV1, isoDate(-28), isoDate(56), "active");
-      const enrDiya = await makeIntern("diya", internDiyaId, "GM-2026-002", "Diya Verma", collegeNames[1], appDiya, batchActiveId, currWebV1, isoDate(-28), isoDate(56), "active");
-      const enrRohan = await makeIntern("rohan", internRohanId, "GM-2026-003", "Rohan Kulkarni", collegeNames[2], appRohan, batchActiveId, currWebV1, isoDate(-28), isoDate(56), "active");
-      const enrSneha = await makeIntern("sneha", internSnehaId, "GM-2026-004", "Sneha Iyer", collegeNames[3], appSneha, batchCompletedId, currWebV1, isoDate(-130), isoDate(-46), "completed");
-      await makeIntern("vikram", internVikramId, "GM-2027-001", "Vikram Desai", collegeNames[4], appVikram, batchUpcomingId, currAiV1, isoDate(14), isoDate(84), "upcoming");
+      const enrAarav = await makeIntern(
+        "aarav",
+        internAaravId,
+        "GM-2026-001",
+        "Aarav Patel",
+        collegeNames[0],
+        appAarav,
+        batchActiveId,
+        currWebV1,
+        isoDate(-28),
+        isoDate(56),
+        "active",
+      );
+      const enrDiya = await makeIntern(
+        "diya",
+        internDiyaId,
+        "GM-2026-002",
+        "Diya Verma",
+        collegeNames[1],
+        appDiya,
+        batchActiveId,
+        currWebV1,
+        isoDate(-28),
+        isoDate(56),
+        "active",
+      );
+      const enrRohan = await makeIntern(
+        "rohan",
+        internRohanId,
+        "GM-2026-003",
+        "Rohan Kulkarni",
+        collegeNames[2],
+        appRohan,
+        batchActiveId,
+        currWebV1,
+        isoDate(-28),
+        isoDate(56),
+        "active",
+      );
+      const enrSneha = await makeIntern(
+        "sneha",
+        internSnehaId,
+        "GM-2026-004",
+        "Sneha Iyer",
+        collegeNames[3],
+        appSneha,
+        batchCompletedId,
+        currWebV1,
+        isoDate(-130),
+        isoDate(-46),
+        "completed",
+      );
+      await makeIntern(
+        "vikram",
+        internVikramId,
+        "GM-2027-001",
+        "Vikram Desai",
+        collegeNames[4],
+        appVikram,
+        batchUpcomingId,
+        currAiV1,
+        isoDate(14),
+        isoDate(84),
+        "upcoming",
+      );
 
       // 12. Lesson Completions
       for (const [enr, count] of [
@@ -804,7 +1062,11 @@ async function main() {
         for (let i = 1; i <= count; i++) {
           await tx
             .insert(lessonCompletions)
-            .values({ enrollmentId: enr, lessonId: detUuid(`lesson:web:${i}`), completedAt: relTime(-20 + i * 2) })
+            .values({
+              enrollmentId: enr,
+              lessonId: detUuid(`lesson:web:${i}`),
+              completedAt: relTime(-20 + i * 2),
+            })
             .onConflictDoNothing();
         }
       }
@@ -847,7 +1109,18 @@ async function main() {
         .onConflictDoNothing();
 
       let sampleAttendanceId: string | null = null;
-      const statuses: ("present" | "late" | "absent" | "leave")[] = ["present", "present", "present", "present", "late", "present", "present", "leave", "present", "present"];
+      const statuses: ("present" | "late" | "absent" | "leave")[] = [
+        "present",
+        "present",
+        "present",
+        "present",
+        "late",
+        "present",
+        "present",
+        "leave",
+        "present",
+        "present",
+      ];
       for (const [key, enrId] of [
         ["aarav", enrAarav.enrollmentId],
         ["diya", enrDiya.enrollmentId],
@@ -858,7 +1131,10 @@ async function main() {
           const dow = dt.getUTCDay();
           if (dow === 0 || dow === 6) continue;
           const workDate = dt.toISOString().slice(0, 10);
-          const st = key === "rohan" && d === 5 ? "absent" : statuses[(d + key.length) % statuses.length];
+          const st =
+            key === "rohan" && d === 5
+              ? "absent"
+              : statuses[(d + key.length) % statuses.length];
           const attId = detUuid(`att:${key}:${workDate}`);
           if (!sampleAttendanceId && st === "late") sampleAttendanceId = attId;
           await tx
@@ -868,8 +1144,12 @@ async function main() {
               enrollmentId: enrId,
               workDate,
               status: st,
-              checkedInAt: st === "absent" || st === "leave" ? null : relTime(-d, st === "late" ? 10 : 9),
-              checkedOutAt: st === "absent" || st === "leave" ? null : relTime(-d, 18),
+              checkedInAt:
+                st === "absent" || st === "leave"
+                  ? null
+                  : relTime(-d, st === "late" ? 10 : 9),
+              checkedOutAt:
+                st === "absent" || st === "leave" ? null : relTime(-d, 18),
               reportedStatus: st,
             })
             .onConflictDoNothing();
@@ -929,10 +1209,12 @@ async function main() {
             authorId: mentorArjunId,
             lessonId: detUuid("lesson:web:1"),
             title: "Build a Type-Safe Task Tracker API",
-            instructions: "Implement CRUD routes with Zod validation, strict TypeScript types, and clean error handling.",
+            instructions:
+              "Implement CRUD routes with Zod validation, strict TypeScript types, and clean error handling.",
             difficulty: "Intermediate",
             referenceUrl: "https://zod.dev/",
-            rubric: "Correctness (40), Type safety (30), Error handling & tests (30)",
+            rubric:
+              "Correctness (40), Type safety (30), Error handling & tests (30)",
             maxMarks: 100,
             deliverable: "file",
             opensAt: relTime(-20),
@@ -947,9 +1229,11 @@ async function main() {
             authorId: mentorArjunId,
             lessonId: detUuid("lesson:web:3"),
             title: "Normalize an E-Commerce Database Schema",
-            instructions: "Submit an ER diagram summary and Drizzle schema with proper foreign keys and indexes.",
+            instructions:
+              "Submit an ER diagram summary and Drizzle schema with proper foreign keys and indexes.",
             difficulty: "Intermediate",
-            rubric: "Normalization (40), Indexes & constraints (40), Documentation (20)",
+            rubric:
+              "Normalization (40), Indexes & constraints (40), Documentation (20)",
             maxMarks: 100,
             deliverable: "link",
             opensAt: relTime(-7),
@@ -969,10 +1253,35 @@ async function main() {
       await tx
         .insert(allocations)
         .values([
-          { id: allocAarav1, assignmentId: asg1, enrollmentId: enrAarav.enrollmentId, status: "accepted", draft: "Completed full CRUD with Vitest suite." },
-          { id: allocDiya1, assignmentId: asg1, enrollmentId: enrDiya.enrollmentId, status: "under_review", draft: "Submitted ZIP with API and OpenAPI notes." },
-          { id: allocRohan1, assignmentId: asg1, enrollmentId: enrRohan.enrollmentId, status: "revision", draft: "Needs input validation on PATCH endpoint.", revisionDueAt: relTime(4) },
-          { id: allocAarav2, assignmentId: asg2, enrollmentId: enrAarav.enrollmentId, status: "assigned", draft: "" },
+          {
+            id: allocAarav1,
+            assignmentId: asg1,
+            enrollmentId: enrAarav.enrollmentId,
+            status: "accepted",
+            draft: "Completed full CRUD with Vitest suite.",
+          },
+          {
+            id: allocDiya1,
+            assignmentId: asg1,
+            enrollmentId: enrDiya.enrollmentId,
+            status: "under_review",
+            draft: "Submitted ZIP with API and OpenAPI notes.",
+          },
+          {
+            id: allocRohan1,
+            assignmentId: asg1,
+            enrollmentId: enrRohan.enrollmentId,
+            status: "revision",
+            draft: "Needs input validation on PATCH endpoint.",
+            revisionDueAt: relTime(4),
+          },
+          {
+            id: allocAarav2,
+            assignmentId: asg2,
+            enrollmentId: enrAarav.enrollmentId,
+            status: "assigned",
+            draft: "",
+          },
         ])
         .onConflictDoNothing();
 
@@ -996,8 +1305,21 @@ async function main() {
       await tx
         .insert(assignmentAttempts)
         .values([
-          { id: attAarav1, allocationId: allocAarav1, uploadId: upAarav, number: 1, body: "Implemented all endpoints with Zod schemas and 14 passing unit tests.", late: false },
-          { id: attRohan1, allocationId: allocRohan1, number: 1, body: "Initial submission with GET/POST/DELETE routes.", late: false },
+          {
+            id: attAarav1,
+            allocationId: allocAarav1,
+            uploadId: upAarav,
+            number: 1,
+            body: "Implemented all endpoints with Zod schemas and 14 passing unit tests.",
+            late: false,
+          },
+          {
+            id: attRohan1,
+            allocationId: allocRohan1,
+            number: 1,
+            body: "Initial submission with GET/POST/DELETE routes.",
+            late: false,
+          },
         ])
         .onConflictDoNothing();
 
@@ -1008,7 +1330,8 @@ async function main() {
             attemptId: attAarav1,
             reviewerId: mentorArjunId,
             marks: 92,
-            feedback: "Clean separation of concerns and solid Zod error messages. Great work!",
+            feedback:
+              "Clean separation of concerns and solid Zod error messages. Great work!",
             privateNote: "Strong candidate for capstone team lead.",
             revision: false,
             publishedAt: relTime(-1),
@@ -1017,7 +1340,8 @@ async function main() {
             attemptId: attRohan1,
             reviewerId: mentorArjunId,
             marks: 68,
-            feedback: "Good base structure. Please add Zod validation on PATCH and handle 404 responses cleanly.",
+            feedback:
+              "Good base structure. Please add Zod validation on PATCH and handle 404 responses cleanly.",
             privateNote: "Re-review after revision.",
             revision: true,
             publishedAt: relTime(-1),
@@ -1036,12 +1360,15 @@ async function main() {
           createdBy: mentorArjunId,
           name: "Gradmy Support Desk Capstone",
           category: "Full-Stack",
-          description: "Design and build a role-based internal ticketing and knowledge-base portal.",
-          goals: "Multi-role auth, SLA tracking, searchable ticket list, analytics summary, and deployment.",
+          description:
+            "Design and build a role-based internal ticketing and knowledge-base portal.",
+          goals:
+            "Multi-role auth, SLA tracking, searchable ticket list, analytics summary, and deployment.",
           stack: "Next.js, TypeScript, PostgreSQL, Tailwind CSS",
           difficulty: "Advanced",
           references: "https://nextjs.org/docs",
-          deliverables: "Live URL, Git repository, architecture PDF, and demo recording.",
+          deliverables:
+            "Live URL, Git repository, architecture PDF, and demo recording.",
           requireFile: true,
           requireLink: true,
           milestones: [
@@ -1068,7 +1395,8 @@ async function main() {
             templateId: pTplId,
             batchId: batchActiveId,
             title: "Team Alpha — Internal Support Desk",
-            instructions: "Collaborate as a 3-person squad to ship the MVP before the final demo review.",
+            instructions:
+              "Collaborate as a 3-person squad to ship the MVP before the final demo review.",
             startsOn: isoDate(-15),
             dueOn: isoDate(25),
             state: "in_progress",
@@ -1078,7 +1406,8 @@ async function main() {
             templateId: pTplId,
             batchId: batchCompletedId,
             title: "Q2 Showcase — Learning Analytics Hub",
-            instructions: "Completed capstone project delivered for the Q2 cohort graduation showcase.",
+            instructions:
+              "Completed capstone project delivered for the Q2 cohort graduation showcase.",
             startsOn: isoDate(-100),
             dueOn: isoDate(-50),
             state: "completed",
@@ -1089,28 +1418,86 @@ async function main() {
       await tx
         .insert(projectMembers)
         .values([
-          { projectId: projActive, enrollmentId: enrAarav.enrollmentId, responsibility: "Backend & Schema Lead" },
-          { projectId: projActive, enrollmentId: enrDiya.enrollmentId, responsibility: "Frontend & Accessibility" },
-          { projectId: projActive, enrollmentId: enrRohan.enrollmentId, responsibility: "Testing & Documentation" },
-          { projectId: projCompleted, enrollmentId: enrSneha.enrollmentId, responsibility: "Full-Stack Lead" },
+          {
+            projectId: projActive,
+            enrollmentId: enrAarav.enrollmentId,
+            responsibility: "Backend & Schema Lead",
+          },
+          {
+            projectId: projActive,
+            enrollmentId: enrDiya.enrollmentId,
+            responsibility: "Frontend & Accessibility",
+          },
+          {
+            projectId: projActive,
+            enrollmentId: enrRohan.enrollmentId,
+            responsibility: "Testing & Documentation",
+          },
+          {
+            projectId: projCompleted,
+            enrollmentId: enrSneha.enrollmentId,
+            responsibility: "Full-Stack Lead",
+          },
         ])
         .onConflictDoNothing();
 
       await tx
         .insert(projectMilestones)
         .values([
-          { id: detUuid("pmil:1"), projectId: projActive, ownerId: enrAarav.enrollmentId, title: "Architecture & Database Schema", dueOn: isoDate(-5), position: 1, state: "completed" },
-          { id: detUuid("pmil:2"), projectId: projActive, ownerId: enrDiya.enrollmentId, title: "Core Ticket Workflows & Auth", dueOn: isoDate(10), position: 2, state: "in_progress" },
-          { id: detUuid("pmil:3"), projectId: projActive, ownerId: enrRohan.enrollmentId, title: "QA, Polish & Final Demo", dueOn: isoDate(25), position: 3, state: "pending" },
+          {
+            id: detUuid("pmil:1"),
+            projectId: projActive,
+            ownerId: enrAarav.enrollmentId,
+            title: "Architecture & Database Schema",
+            dueOn: isoDate(-5),
+            position: 1,
+            state: "completed",
+          },
+          {
+            id: detUuid("pmil:2"),
+            projectId: projActive,
+            ownerId: enrDiya.enrollmentId,
+            title: "Core Ticket Workflows & Auth",
+            dueOn: isoDate(10),
+            position: 2,
+            state: "in_progress",
+          },
+          {
+            id: detUuid("pmil:3"),
+            projectId: projActive,
+            ownerId: enrRohan.enrollmentId,
+            title: "QA, Polish & Final Demo",
+            dueOn: isoDate(25),
+            position: 3,
+            state: "pending",
+          },
         ])
         .onConflictDoNothing();
 
       await tx
         .insert(projectActivity)
         .values([
-          { id: detUuid("pact:1"), projectId: projActive, actorId: internAaravId, kind: "update", body: "Completed Drizzle migrations for tickets, comments, and SLA policies." },
-          { id: detUuid("pact:2"), projectId: projActive, actorId: internDiyaId, kind: "blocker", body: "Waiting on finalized email notification copy for status updates." },
-          { id: detUuid("pact:3"), projectId: projActive, actorId: mentorArjunId, kind: "comment", body: "Great schema structure! I will share the email copy template tomorrow morning." },
+          {
+            id: detUuid("pact:1"),
+            projectId: projActive,
+            actorId: internAaravId,
+            kind: "update",
+            body: "Completed Drizzle migrations for tickets, comments, and SLA policies.",
+          },
+          {
+            id: detUuid("pact:2"),
+            projectId: projActive,
+            actorId: internDiyaId,
+            kind: "blocker",
+            body: "Waiting on finalized email notification copy for status updates.",
+          },
+          {
+            id: detUuid("pact:3"),
+            projectId: projActive,
+            actorId: mentorArjunId,
+            kind: "comment",
+            body: "Great schema structure! I will share the email copy template tomorrow morning.",
+          },
         ])
         .onConflictDoNothing();
 
@@ -1134,7 +1521,8 @@ async function main() {
           attemptId: pAttemptDone,
           reviewerId: mentorPriyaId,
           demoAt: relTime(-48),
-          demoRecord: "Smooth live walkthrough covering filtering, CSV exports, and role permissions.",
+          demoRecord:
+            "Smooth live walkthrough covering filtering, CSV exports, and role permissions.",
           rubric: [
             { label: "Architecture & Data Model", points: 28 },
             { label: "UI/UX & Accessibility", points: 27 },
@@ -1144,7 +1532,13 @@ async function main() {
           marks: 92,
           feedback: "Outstanding execution and clear technical presentation.",
           privateNote: "Strongly recommended for full-time engineering role.",
-          contributions: [{ enrollmentId: enrSneha.enrollmentId, points: 92, feedback: "Led architecture and UI polish end-to-end." }],
+          contributions: [
+            {
+              enrollmentId: enrSneha.enrollmentId,
+              points: 92,
+              feedback: "Led architecture and UI polish end-to-end.",
+            },
+          ],
           publishedAt: relTime(-47),
         })
         .onConflictDoNothing();
@@ -1179,7 +1573,8 @@ async function main() {
             batchId: batchActiveId,
             createdBy: mentorArjunId,
             kind: "mcq",
-            prompt: "Which PostgreSQL index type is best suited for standard equality and range queries?",
+            prompt:
+              "Which PostgreSQL index type is best suited for standard equality and range queries?",
             choices: ["B-Tree", "GIN", "BRIN", "Hash"],
             correctChoice: 0,
             rubric: "Exact choice match (20 marks).",
@@ -1192,10 +1587,12 @@ async function main() {
             batchId: batchActiveId,
             createdBy: mentorArjunId,
             kind: "descriptive",
-            prompt: "Explain why server-side authorization checks are required even when the UI hides admin buttons.",
+            prompt:
+              "Explain why server-side authorization checks are required even when the UI hides admin buttons.",
             choices: [],
             correctChoice: null,
-            rubric: "Covers untrusted clients, direct API requests, and least privilege.",
+            rubric:
+              "Covers untrusted clients, direct API requests, and least privilege.",
             maxMarks: 30,
           },
           {
@@ -1205,7 +1602,8 @@ async function main() {
             batchId: batchActiveId,
             createdBy: mentorArjunId,
             kind: "coding",
-            prompt: "Write a TypeScript function `groupBy<T, K extends PropertyKey>(items: T[], keyFn: (item: T) => K)`.",
+            prompt:
+              "Write a TypeScript function `groupBy<T, K extends PropertyKey>(items: T[], keyFn: (item: T) => K)`.",
             choices: [],
             correctChoice: null,
             rubric: "Generic typing (20), correctness (20), edge cases (10).",
@@ -1221,7 +1619,8 @@ async function main() {
           id: examId,
           batchId: batchActiveId,
           title: "Mid-Cohort Full-Stack Evaluation",
-          instructions: "Answer all three questions within 60 minutes. Auto-saves on every change.",
+          instructions:
+            "Answer all three questions within 60 minutes. Auto-saves on every change.",
           opensAt: relTime(-10),
           closesAt: relTime(10),
           duration: 60,
@@ -1246,8 +1645,16 @@ async function main() {
       await tx
         .insert(assessmentAllocations)
         .values([
-          { id: eaAarav, assessmentId: examId, enrollmentId: enrAarav.enrollmentId },
-          { id: eaDiya, assessmentId: examId, enrollmentId: enrDiya.enrollmentId },
+          {
+            id: eaAarav,
+            assessmentId: examId,
+            enrollmentId: enrAarav.enrollmentId,
+          },
+          {
+            id: eaDiya,
+            assessmentId: examId,
+            enrollmentId: enrDiya.enrollmentId,
+          },
         ])
         .onConflictDoNothing();
 
@@ -1264,8 +1671,14 @@ async function main() {
           objectiveMarks: 20,
           answers: {
             [q1]: { value: "0" },
-            [q2]: { value: "Clients can bypass UI hiding by invoking API endpoints directly, so every mutation must verify auth and role permissions on the server." },
-            [q3]: { value: "export function groupBy<T, K extends PropertyKey>(items: T[], keyFn: (i: T) => K) { return items.reduce((acc, item) => { const k = keyFn(item); (acc[k] ??= []).push(item); return acc; }, {} as Record<K, T[]>); }" },
+            [q2]: {
+              value:
+                "Clients can bypass UI hiding by invoking API endpoints directly, so every mutation must verify auth and role permissions on the server.",
+            },
+            [q3]: {
+              value:
+                "export function groupBy<T, K extends PropertyKey>(items: T[], keyFn: (i: T) => K) { return items.reduce((acc, item) => { const k = keyFn(item); (acc[k] ??= []).push(item); return acc; }, {} as Record<K, T[]>); }",
+            },
           },
           answerVersion: 3,
         })
@@ -1277,11 +1690,20 @@ async function main() {
           attemptId: eAttAarav,
           reviewerId: mentorArjunId,
           manual: [
-            { questionId: q2, marks: 28, feedback: "Clear and accurate explanation." },
-            { questionId: q3, marks: 44, feedback: "Clean generic implementation." },
+            {
+              questionId: q2,
+              marks: 28,
+              feedback: "Clear and accurate explanation.",
+            },
+            {
+              questionId: q3,
+              marks: 44,
+              feedback: "Clean generic implementation.",
+            },
           ],
           total: 92,
-          feedback: "Excellent command of both SQL indexing and TypeScript fundamentals.",
+          feedback:
+            "Excellent command of both SQL indexing and TypeScript fundamentals.",
           publishedAt: relTime(-6),
         })
         .onConflictDoNothing();
@@ -1294,8 +1716,21 @@ async function main() {
           id: rubricId,
           courseId: courseWebId,
           version: 1,
-          weights: { attendance: 15, assignments: 25, assessments: 20, projects: 30, conduct: 10 },
-          rules: { attendance: 80, curriculum: true, assignments: true, assessments: true, projects: true, feedback: true },
+          weights: {
+            attendance: 15,
+            assignments: 25,
+            assessments: 20,
+            projects: 30,
+            conduct: 10,
+          },
+          rules: {
+            attendance: 80,
+            curriculum: true,
+            assignments: true,
+            assessments: true,
+            projects: true,
+            feedback: true,
+          },
           authorId: adminId,
         })
         .onConflictDoNothing();
@@ -1309,7 +1744,8 @@ async function main() {
             authorId: mentorArjunId,
             weekOf: isoDate(-14),
             conduct: 92,
-            strengths: "Consistently proactive during code reviews and unblocks teammates.",
+            strengths:
+              "Consistently proactive during code reviews and unblocks teammates.",
             improvements: "Include brief edge-case notes in PR descriptions.",
             actions: "Lead next Monday's schema review session.",
             privateNote: "Strong trajectory toward hiring recommendation.",
@@ -1320,7 +1756,8 @@ async function main() {
             authorId: mentorPriyaId,
             weekOf: isoDate(-50),
             conduct: 96,
-            strengths: "Exemplary ownership, communication, and delivery quality.",
+            strengths:
+              "Exemplary ownership, communication, and delivery quality.",
             improvements: "Continue deepening database observability skills.",
             actions: "Proceed with full-time interview loop.",
             privateNote: "Top performer in Q2 batch.",
@@ -1339,11 +1776,46 @@ async function main() {
           authorId: mentorPriyaId,
           overallBps: 9150,
           components: [
-            { category: "attendance", weight: 15, percent: 95, expected: 40, finalized: 38, sources: [] },
-            { category: "assignments", weight: 25, percent: 90, expected: 3, finalized: 3, sources: [] },
-            { category: "assessments", weight: 20, percent: 89, expected: 1, finalized: 1, sources: [] },
-            { category: "projects", weight: 30, percent: 92, expected: 1, finalized: 1, sources: [] },
-            { category: "conduct", weight: 10, percent: 96, expected: 1, finalized: 1, sources: [] },
+            {
+              category: "attendance",
+              weight: 15,
+              percent: 95,
+              expected: 40,
+              finalized: 38,
+              sources: [],
+            },
+            {
+              category: "assignments",
+              weight: 25,
+              percent: 90,
+              expected: 3,
+              finalized: 3,
+              sources: [],
+            },
+            {
+              category: "assessments",
+              weight: 20,
+              percent: 89,
+              expected: 1,
+              finalized: 1,
+              sources: [],
+            },
+            {
+              category: "projects",
+              weight: 30,
+              percent: 92,
+              expected: 1,
+              finalized: 1,
+              sources: [],
+            },
+            {
+              category: "conduct",
+              weight: 10,
+              percent: 96,
+              expected: 1,
+              finalized: 1,
+              sources: [],
+            },
           ],
         })
         .onConflictDoNothing();
@@ -1357,7 +1829,8 @@ async function main() {
           enrollmentId: enrSneha.enrollmentId,
           authorId: mentorPriyaId,
           kind: "hire",
-          feedback: "Delivered a standout capstone and collaborated exceptionally well across the sprint cycle.",
+          feedback:
+            "Delivered a standout capstone and collaborated exceptionally well across the sprint cycle.",
           privateNote: "Ready for Associate Software Engineer role.",
         })
         .onConflictDoNothing();
@@ -1388,8 +1861,20 @@ async function main() {
       await tx
         .insert(hiringHistory)
         .values([
-          { id: detUuid("hire:sneha:1"), enrollmentId: enrSneha.enrollmentId, authorId: mentorPriyaId, kind: "recommended", note: "Recommended by mentor after capstone demo." },
-          { id: detUuid("hire:sneha:2"), enrollmentId: enrSneha.enrollmentId, authorId: mgmtKavyaId, kind: "hired", note: "Joined as Junior Full-Stack Engineer." },
+          {
+            id: detUuid("hire:sneha:1"),
+            enrollmentId: enrSneha.enrollmentId,
+            authorId: mentorPriyaId,
+            kind: "recommended",
+            note: "Recommended by mentor after capstone demo.",
+          },
+          {
+            id: detUuid("hire:sneha:2"),
+            enrollmentId: enrSneha.enrollmentId,
+            authorId: mgmtKavyaId,
+            kind: "hired",
+            note: "Joined as Junior Full-Stack Engineer.",
+          },
         ])
         .onConflictDoNothing();
 
@@ -1429,7 +1914,11 @@ async function main() {
             kind: "certificate",
             number: "GM-CERT-2026-0001",
             objectKey: "demo/documents/sneha-certificate.pdf",
-            snapshot: { name: "Sneha Iyer", course: "Full-Stack Web Engineering", batch: "FSE-2026-Q2" },
+            snapshot: {
+              name: "Sneha Iyer",
+              course: "Full-Stack Web Engineering",
+              batch: "FSE-2026-Q2",
+            },
             authorId: mgmtKavyaId,
           },
           {
@@ -1439,7 +1928,11 @@ async function main() {
             kind: "offer",
             number: "GM-OFFER-2026-0014",
             objectKey: "demo/documents/aarav-offer.pdf",
-            snapshot: { name: "Aarav Patel", course: "Full-Stack Web Engineering", batch: "FSE-2026-Q4" },
+            snapshot: {
+              name: "Aarav Patel",
+              course: "Full-Stack Web Engineering",
+              batch: "FSE-2026-Q4",
+            },
             authorId: adminId,
           },
         ])
@@ -1516,7 +2009,15 @@ async function main() {
         .onConflictDoNothing();
 
       // 21. Notification Preferences, Events, Inbox Notifications, Audit Events
-      for (const uid of [adminId, mentorArjunId, mentorPriyaId, mgmtKavyaId, internAaravId, internDiyaId, internRohanId]) {
+      for (const uid of [
+        adminId,
+        mentorArjunId,
+        mentorPriyaId,
+        mgmtKavyaId,
+        internAaravId,
+        internDiyaId,
+        internRohanId,
+      ]) {
         await tx
           .insert(notificationPreferences)
           .values({ userId: uid, announcements: true, reminders: true })

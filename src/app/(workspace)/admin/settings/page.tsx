@@ -10,8 +10,13 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function Settings() {
   await requirePermission("settings:manage");
   const settings = await readSettings(getDb());
-  return <>
-    <PageHeader title="Organization settings" description="Set the defaults for this company’s workspace." />
-    <SettingsForm {...settings} />
-  </>;
+  return (
+    <>
+      <PageHeader
+        title="Organization settings"
+        description="Set the defaults for this company’s workspace."
+      />
+      <SettingsForm {...settings} />
+    </>
+  );
 }

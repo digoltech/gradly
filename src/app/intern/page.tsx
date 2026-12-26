@@ -1,2 +1,4 @@
 import { InternArea } from "@/modules/admissions/enrollment-ui";
-export default function Page(){return <InternArea area="overview"/>;}
+export default function Page() {
+  return <InternArea area="overview" />;
+}

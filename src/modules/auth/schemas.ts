@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email());
 const password = z.string().min(12, "Use at least 12 characters.").max(128);
 
 export const signUpSchema = z.object({
@@ -21,12 +26,18 @@ export function invitationPath(token: string) {
 }
 
 export function safeAuthDestination(value: string | undefined) {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
     return "/workspace";
   }
   const url = new URL(value, "https://gradmy.invalid");
   const course = z.uuid().safeParse(url.searchParams.get("course"));
-  if (url.pathname === "/apply" && course.success) return "/apply?course=" + course.data;
+  if (url.pathname === "/apply" && course.success)
+    return "/apply?course=" + course.data;
   const token = invitationTokenSchema.safeParse(url.searchParams.get("token"));
   return url.pathname === "/staff/invitation" && token.success
     ? invitationPath(token.data)

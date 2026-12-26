@@ -7,10 +7,21 @@ export function formatDate(date: Date, timeZone = "Asia/Kolkata") {
 }
 
 /** Formats a calendar day (YYYY-MM-DD) without timezone shifts, e.g. "Fri, 4 Dec 2026". */
-export function formatDay(day: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", year: "numeric" }) {
+export function formatDay(
+  day: string,
+  options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  },
+) {
   const date = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return day;
-  return new Intl.DateTimeFormat("en-IN", { ...options, timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat("en-IN", {
+    ...options,
+    timeZone: "UTC",
+  }).format(date);
 }
 
 /** Formats minutes after midnight as a 12-hour clock time, e.g. 600 → "10:00 AM". */

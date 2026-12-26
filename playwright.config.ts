@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { testDatabaseUrl } from "./tests/test-database";
 
 const port = Number(process.env.GRADLY_E2E_PORT ?? "3130");
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Choose a valid GRADLY_E2E_PORT.");
+if (!Number.isInteger(port) || port < 1024 || port > 65535)
+  throw new Error("Choose a valid GRADLY_E2E_PORT.");
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({

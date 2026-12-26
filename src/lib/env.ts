@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-type DatabaseVariable = "DATABASE_URL" | "DATABASE_MIGRATION_URL" | "TEST_DATABASE_URL";
+type DatabaseVariable =
+  "DATABASE_URL" | "DATABASE_MIGRATION_URL" | "TEST_DATABASE_URL";
 
 export class ConfigurationError extends Error {
   constructor(readonly variable: string) {
@@ -9,7 +10,11 @@ export class ConfigurationError extends Error {
   }
 }
 
-function checked<T>(variable: string, schema: z.ZodType<T>, value = process.env[variable]): T {
+function checked<T>(
+  variable: string,
+  schema: z.ZodType<T>,
+  value = process.env[variable],
+): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new ConfigurationError(variable);
   return parsed.data;
@@ -18,9 +23,20 @@ function checked<T>(variable: string, schema: z.ZodType<T>, value = process.env[
 const originSchema = z.url().transform((value, context) => {
   const url = new URL(value);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  const validProtocol = url.protocol === "https:" || (url.protocol === "http:" && loopback);
-  if (!validProtocol || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-    context.addIssue({ code: "custom", message: "Use an HTTPS origin or local HTTP origin." });
+  const validProtocol =
+    url.protocol === "https:" || (url.protocol === "http:" && loopback);
+  if (
+    !validProtocol ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  ) {
+    context.addIssue({
+      code: "custom",
+      message: "Use an HTTPS origin or local HTTP origin.",
+    });
     return z.NEVER;
   }
   return url.origin;
@@ -29,8 +45,11 @@ const originSchema = z.url().transform((value, context) => {
 const postgresSchema = z.url().refine((value) => {
   const url = new URL(value);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  const postgres = url.protocol === "postgresql:" || url.protocol === "postgres:";
-  const tls = ["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") ?? "");
+  const postgres =
+    url.protocol === "postgresql:" || url.protocol === "postgres:";
+  const tls = ["require", "verify-ca", "verify-full"].includes(
+    url.searchParams.get("sslmode") ?? "",
+  );
   return postgres && Boolean(url.hostname) && (loopback || tls);
 });
 
@@ -49,10 +68,14 @@ export function authConfig() {
   return { baseURL, secret };
 }
 
-const sender = z.string().trim().max(320).refine((value) => {
-  const namedAddress = /^[^<>\r\n]+<([^<>\r\n]+)>$/.exec(value);
-  return z.email().safeParse(namedAddress?.[1].trim() ?? value).success;
-});
+const sender = z
+  .string()
+  .trim()
+  .max(320)
+  .refine((value) => {
+    const namedAddress = /^[^<>\r\n]+<([^<>\r\n]+)>$/.exec(value);
+    return z.email().safeParse(namedAddress?.[1].trim() ?? value).success;
+  });
 
 export function emailConfig() {
   return {
@@ -67,19 +90,39 @@ export function cronSecret() {
 
 const storageEndpoint = z.url().refine((value) => {
   const url = new URL(value);
-  return url.protocol === "https:" && url.hostname.endsWith(".neon.tech") && url.hostname.includes(".storage.")
-    && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
+  return (
+    url.protocol === "https:" &&
+    url.hostname.endsWith(".neon.tech") &&
+    url.hostname.includes(".storage.") &&
+    !url.username &&
+    !url.password &&
+    url.pathname === "/" &&
+    !url.search &&
+    !url.hash
+  );
 });
 
-const bucketName = z.string().trim().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/);
+const bucketName = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/);
 
 export function storageConfig() {
   return {
     endpoint: checked("AWS_ENDPOINT_URL_S3", storageEndpoint),
-    region: checked("AWS_REGION", z.string().trim().regex(/^[a-z0-9-]+$/)),
+    region: checked(
+      "AWS_REGION",
+      z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]+$/),
+    ),
     credentials: {
       accessKeyId: checked("AWS_ACCESS_KEY_ID", z.string().trim().min(1)),
-      secretAccessKey: checked("AWS_SECRET_ACCESS_KEY", z.string().trim().min(1)),
+      secretAccessKey: checked(
+        "AWS_SECRET_ACCESS_KEY",
+        z.string().trim().min(1),
+      ),
     },
     buckets: {
       documents: checked("NEON_STORAGE_DOCUMENTS_BUCKET", bucketName),

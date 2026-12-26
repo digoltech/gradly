@@ -1,6 +1,10 @@
 import { AssignmentStaff } from "@/modules/daily/assignment-ui";
 
-export default async function Page({searchParams}:{searchParams:Promise<{batch?:string}>}){
-  const query=await searchParams;
-  return <AssignmentStaff role="admin" batchId={query.batch}/>;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ batch?: string }>;
+}) {
+  const query = await searchParams;
+  return <AssignmentStaff role="admin" batchId={query.batch} />;
 }

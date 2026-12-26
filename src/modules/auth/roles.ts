@@ -9,14 +9,24 @@ export const roleTitles: Record<Workspace, string> = {
   intern: "Intern",
 };
 
-export const permissions = ["staff:manage", "settings:manage", "audit:read"] as const;
+export const permissions = [
+  "staff:manage",
+  "settings:manage",
+  "audit:read",
+] as const;
 export type Permission = (typeof permissions)[number];
 
-export function hasPermission(roles: readonly StaffRole[], permission: Permission) {
+export function hasPermission(
+  roles: readonly StaffRole[],
+  permission: Permission,
+) {
   return roles.includes("admin") && permissions.includes(permission);
 }
 
-export function canAccessWorkspace(roles: readonly StaffRole[], workspace: Workspace) {
+export function canAccessWorkspace(
+  roles: readonly StaffRole[],
+  workspace: Workspace,
+) {
   return workspace !== "intern" && roles.includes(workspace);
 }
 

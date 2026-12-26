@@ -21,6 +21,7 @@ import { localClock } from "./attendance";
 import { assignedBatchIds } from "./learning";
 import { Meta,Panel,SafeMarkdown,loadInternPage } from "./ui";
 import { TaskDownload,TaskUpload } from "./task-file";
+import { Checkbox,CheckboxGroup } from "@/components/ui/checkbox";
 
 const display=(state:string)=>state.replaceAll("_"," ");
 const utc=(date:Date|undefined|null)=>date?.toISOString().slice(0,16);
@@ -156,10 +157,10 @@ export async function AssignmentStaff({role,batchId,assignmentId}:{role:Role;bat
       overdue:sql<number>`count(${allocations.id}) filter (where ${assignments.status}='published' and ${allocations.status} in ('assigned','draft','revision') and coalesce(${allocations.revisionDueAt},${assignments.dueAt})<now())::int`})
       .from(assignments).leftJoin(allocations,eq(allocations.assignmentId,assignments.id)).where(eq(assignments.batchId,selected.id))
       .groupBy(assignments.id).orderBy(desc(assignments.createdAt)).limit(100);
-    return <><PageHeader title="Assignments" description={selected.label} actions={<Button asChild variant="glass"><Link href={`${base}/new?batch=${selected.id}`}>New assignment</Link></Button>}/>
+    return <><PageHeader title="Assignments" description={selected.label} actions={<Button asChild variant="secondary"><Link href={`${base}/new?batch=${selected.id}`}>New assignment</Link></Button>}/>
 
       <DataTable key={selected.id} title="Batch assignments" context={selected.label} scopeFilters={<form className="table-scope-filters"><Select name="batch" label="Batch" value={selected.id} options={batches.map(x=>({value:x.id,label:x.label}))}/>
-      <Button type="submit" variant="glass">Apply filters</Button></form>} filterKeys={["status"]}
+      <Button type="submit" variant="secondary">Apply filters</Button></form>} filterKeys={["status"]}
         columns={[{ key: "title", label: "Assignment" }, { key: "status", label: "Status", status: true },
           { key: "allocated", label: "Allocated" }, { key: "submitted", label: "To review" },
           { key: "reviewed", label: "Reviewed" }, { key: "overdue", label: "Overdue" }]}
@@ -190,10 +191,10 @@ export async function AssignmentStaff({role,batchId,assignmentId}:{role:Role;bat
           <Text name="attemptLimit" label="Attempt limit" value={assignment?.attemptLimit??2} type="number" required/></div>
         <Text name="opensAt" type="datetime-local" label="Open date and time (UTC)" value={utc(assignment?.opensAt)} required/>
         <Text name="dueAt" type="datetime-local" label="Due date and time (UTC)" value={utc(assignment?.dueAt)} required/>
-        <label><input type="checkbox" name="allowLate" defaultChecked={assignment?.allowLate}/> Accept late submissions</label>
-        {editable&&<fieldset className="grid gap-2"><legend className="text-sm font-semibold">Interns to allocate. Leave all unchecked to assign the batch.</legend>
-          {roster.map(x=><label className="text-sm" key={x.id}><input type="checkbox" name="enrollment" value={x.id}/> {x.name}</label>)}
-        </fieldset>}
+        <Checkbox name="allowLate" defaultChecked={assignment?.allowLate} label="Accept late submissions"/>
+        {editable&&<CheckboxGroup legend="Interns to allocate" hint="Leave all unchecked to assign the whole batch." scroll={roster.length>6}>
+          {roster.map(x=><Checkbox key={x.id} name="enrollment" value={x.id} label={<>{x.name}</>}/>)}
+        </CheckboxGroup>}
         <Select name="mode" label="Assignment status" value={assignment?.status??"draft"} options={options(editable?["draft","published"]:["published","archived"])} required/>
       </AdmissionForm>}
   </>;
@@ -225,7 +226,7 @@ export async function ReviewQueue({role,batchId,assignmentId,status,after,before
       <Select name="assignment" label="Assignment" value={assignmentId} options={[empty,...work.map(x=>({value:x.id,label:x.title}))]}/>
       <Select name="status" label="Review status" value={status} options={[empty,...options(["submitted","under_review","published"])]}/>
       <Text name="after" label="From date" type="date" value={after}/><Text name="before" label="To date" type="date" value={before}/>
-      <Button type="submit" variant="glass" className="self-end">Apply filters</Button>
+      <Button type="submit" variant="secondary" className="self-end">Apply filters</Button>
     </form>}
       context={[batches.find(batch => batch.id === batchId)?.label, work.find(item => item.id === assignmentId)?.title,
         status && display(status), after && `From ${after}`, before && `Through ${before}`].filter(Boolean).join(" · ")}
@@ -264,7 +265,7 @@ export async function ReviewQueue({role,batchId,assignmentId,status,after,before
           <Text name="feedback" label="Feedback for intern" value={row.review?.feedback} area/>
           <Text name="privateNote" label="Internal reviewer note" value={row.review?.privateNote} area/>
           <Text name="newDeadline" label="Revision deadline (UTC)" type="datetime-local"/>
-          <label className="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" name="publish" className="size-4"/> Publish to the intern now</label>
+          <Checkbox name="publish" label="Publish to the intern now"/>
         </AdmissionForm>
         :<p className="status-panel">A newer attempt exists. Review the latest attempt instead.</p>}
       </div>

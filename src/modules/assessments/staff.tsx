@@ -17,6 +17,8 @@ import { Meta,Panel,SafeMarkdown } from "@/modules/daily/ui";
 import { TaskDownload } from "@/modules/daily/task-file";
 import { projectRoster } from "@/modules/projects/service";
 import { assessmentAction } from "./actions";
+import { Checkbox } from "@/components/ui/checkbox";
+import { BackLink } from "@/components/back-link";
 
 type Role="admin"|"mentor";
 const utc=(date:Date|undefined)=>date?.toISOString().slice(0,16);
@@ -36,7 +38,7 @@ export async function StaffAssessments({role,batchId,questionId,assessmentId,rev
   const root="/"+role+"/assessments",query="?batch="+choice.id;
   const picker=<form method="get" className="table-scope-filters">
     <Select name="batch" label="Batch" value={choice.id} options={choices.map(x=>({value:x.id,label:x.label}))}/>
-    <Button variant="glass" type="submit">Apply filters</Button>
+    <Button variant="secondary" type="submit">Apply filters</Button>
   </form>;
   const tools=<nav className="tool-links" aria-label="Assessment tools">
     <Link aria-current={area==="index"?"page":undefined} href={root+query}>Assessments</Link>
@@ -53,7 +55,7 @@ export async function StaffAssessments({role,batchId,questionId,assessmentId,rev
         rows={bank.map(entry => ({ id: entry.id, href: `${root}/questions${query}&question=${entry.id}`,
           cells: { prompt: entry.prompt, kind: entry.kind, version: entry.version, marks: entry.maxMarks },
         }))} empty="No questions in this batch." />
-      {item&&<Link className="text-primary underline" href={root+"/questions"+query}>Add a different question</Link>}
+      {item&&<div><Button asChild variant="outline"><Link href={root+"/questions"+query}>Add a different question</Link></Button></div>}
       <AdmissionForm action={assessmentAction} label={item?"Save a new question version":"Add question"}>
         <Meta intent="question" fields={{batchId:choice.id,questionId:item?.id??""}}/>
         <Select name="kind" label="Question type" value={item?.kind??"mcq"} options={options(questionType.enumValues)} required/>
@@ -88,14 +90,14 @@ export async function StaffAssessments({role,batchId,questionId,assessmentId,rev
         {bank.map((item,index)=>{
           const position=selectedQuestions.find(x=>x.questionId===item.id)?.position;
           return <div className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[minmax(0,1fr)_6rem]" key={item.id}>
-            <label><input name="question" type="checkbox" value={item.id} defaultChecked={position!==undefined}/> {item.prompt} · v{item.version} · {item.maxMarks} marks</label>
+            <Checkbox name="question" value={item.id} defaultChecked={position!==undefined} label={<>{item.prompt} · v{item.version} · {item.maxMarks} marks</>}/>
             <Text name={"position-"+item.id} label="Order" type="number" value={position??index+1}/>
           </div>;
         })}
         {roster.length>0&&<><h2 className="font-semibold">Eligible interns</h2>
           <p>Leave selections empty to allocate to all eligible interns in the batch when you publish.</p>
-          {roster.map(member=><label key={member.id}><input name="member" value={member.id} type="checkbox"/> {member.name}</label>)}</>}
-        <label><input name="publish" type="checkbox"/> Publish and allocate</label>
+          {roster.map(member=><Checkbox key={member.id} name="member" value={member.id} label={<>{member.name}</>}/>)}</>}
+        <Checkbox name="publish" label="Publish and allocate"/>
       </AdmissionForm>}
     </>;
   }
@@ -134,13 +136,13 @@ export async function StaffAssessments({role,batchId,questionId,assessmentId,rev
       })}
     </>;
     return <><PageHeader title="Grade assessment" description={row.name+" · "+row.exam.title+" · Attempt "+row.attempt.number}/>
-      <Link className="text-primary underline" href={root+"/"+row.exam.id}>Back to assessment</Link>
+      <BackLink href={root+"/"+row.exam.id}>Back to assessment</BackLink>
       <p>Objective marks {row.attempt.objectiveMarks} · {row.attempt.endedAt?formatDate(row.attempt.endedAt,row.zone):""}</p>
       {row.result?.publishedAt?<Panel><p>Published result · {row.result.total}/{row.exam.maxMarks}</p><p>{row.result.feedback}</p>{review}</Panel>:
         <AdmissionForm action={assessmentAction} label="Save assessment result">
           <Meta intent="grade" fields={{batchId:row.exam.batchId,attemptId:row.attempt.id}}/>{review}
           <Text name="feedback" label="Overall feedback" value={row.result?.feedback} area/>
-          <label><input type="checkbox" name="publish"/> Publish result to the intern</label>
+          <Checkbox name="publish" label="Publish result to the intern"/>
         </AdmissionForm>}
     </>;
   }

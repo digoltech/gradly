@@ -10,6 +10,7 @@ import { assignedBatchIds } from "@/modules/daily/learning";
 import { PrivateUpload } from "@/modules/daily/task-file";
 import { Meta,Panel } from "@/modules/daily/ui";
 import { closureAction } from "./actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export async function Announcements({role,scope}:{role:"admin"|"mentor";scope?:string}){
   const actor=await requireWorkspace(role),db=getDb();
@@ -30,7 +31,7 @@ export async function Announcements({role,scope}:{role:"admin"|"mentor";scope?:s
       {audience!=="company"&&<Select name="target" label={audience==="course"?"Course":"Batch"} options={targets.map(x=>({value:x.id,label:x.label}))} required/>}
       <Text name="title" label="Title" required/><Text name="body" label="Announcement" area required/>
       <Text name="scheduledAt" label="Publish at (UTC). Leave blank to send now." type="datetime-local"/>
-      <label><input name="draft" type="checkbox"/> Save a draft to add PDF attachments first</label>
+      <Checkbox name="draft" label="Save a draft to add PDF attachments first"/>
     </AdmissionForm>}
     {entries.map(item=><Panel key={item.id}><h2 className="font-semibold">{item.title}</h2>
       <p className="capitalize">{item.scope} · {item.archivedAt?"Archived":item.publishedAt?"Published":item.draft?"Draft":"Scheduled"} · {formatDate(item.scheduledAt,"Asia/Kolkata")}</p>
@@ -52,7 +53,7 @@ export async function NotificationSettings(){
   const [current]=await getDb().select().from(notificationPreferences).where(eq(notificationPreferences.userId,actor.id));
   return <AdmissionForm action={closureAction} label="Save notification preferences"><Meta intent="preferences"/>
     <h2 className="font-semibold">Notification preferences</h2>
-    <label><input name="announcements" type="checkbox" defaultChecked={current?.announcements??true}/> Announcements</label>
-    <label><input name="reminders" type="checkbox" defaultChecked={current?.reminders??true}/> Lesson releases and upcoming deadlines</label>
+    <Checkbox name="announcements" defaultChecked={current?.announcements??true} label="Announcements"/>
+    <Checkbox name="reminders" defaultChecked={current?.reminders??true} label="Lesson releases and upcoming deadlines"/>
   </AdmissionForm>;
 }

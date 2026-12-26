@@ -141,7 +141,7 @@ export function ExportDialog({ title, context, columns, rows, filtered, visible,
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-5 sm:px-6">
         <p className="text-sm font-semibold" aria-live="polite">{count.toLocaleString("en-IN")} {count === 1 ? "record" : "records"} to download</p>
-        <Button variant="glass" disabled={!count || count > maxExportRows || pending} onClick={download}>
+        <Button variant="secondary" disabled={!count || count > maxExportRows || pending} onClick={download}>
           <Download size={17} aria-hidden="true" />{pending ? "Preparing…" : `Download ${formats.find(option => option.key === format)?.label}`}
         </Button>
       </footer>

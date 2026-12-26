@@ -1,0 +1,2 @@
+/* Full-page captures stretch the viewport, which strands sticky bars mid-page; pin them for screenshots only. */
+.save-bar, .workspace-header, .workspace-sidebar, .workspace-bottom-nav, .public-header { position: static !important; }

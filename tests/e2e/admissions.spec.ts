@@ -143,7 +143,8 @@ test("Verified applicant enrolls, completes a lesson and submits scanned work fo
       await expect(editing).toHaveURL(/\/admin$/);
       await editing.goto("/admin/courses/" + course + "/curriculum");
       await expect(
-        editing.getByRole("heading", { name: "Curriculum editor" }),
+        // The curriculum builder titles the page with the course (eyebrow "Curriculum").
+        editing.getByRole("heading", { level: 1, name: "Data Foundations" }),
       ).toBeVisible();
       for (const topic of [lesson, locked]) {
         const resource = "/api/daily/lesson-resource";

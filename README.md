@@ -33,7 +33,7 @@ Use the local `APP_URL` from `.env.local`. Start from `.env.example` when settin
 | `BETTER_AUTH_SECRET` | A locally generated random secret of at least 32 characters |
 | `EMAIL_FROM`, `RELOOP_API_KEY` | The verified Reloop sender and the server-side API key |
 | `CRON_SECRET` | A separate random secret for the scheduled email worker |
-| `TEST_DATABASE_URL` | A fresh PostgreSQL database named `gradmy_test` or `gradmy_test_<suffix>`, reserved for tests |
+| `TEST_DATABASE_URL` | A fresh PostgreSQL database named `gradly_test` or `gradly_test_<suffix>`, reserved for tests |
 
 Run `npm run db:migrate` with the migration role to apply the committed schema and grant Phase 1 table privileges to the existing runtime role named in `DATABASE_URL`. Keep the migration connection in the migration environment and use only the restricted account on the deployed app. The runtime can insert and read audit events.
 
@@ -74,7 +74,7 @@ npm run test:e2e
 
 The PostgreSQL integration checks cover authentication, staff access, and queued email with an isolated transport substitute. They never contact Reloop. Use a fresh test database for each run. The Playwright suite starts the production build with email delivery disabled. Its staff flow uses the same isolated test database when provided.
 
-For fictional local accounts, apply the migration to an isolated database named `gradmy_test`, set `TEST_DATABASE_URL` and `GRADMY_SEED_PASSWORD`, then run `npm run db:seed`.
+For fictional local accounts, apply the migration to an isolated database named `gradly_test`, set `TEST_DATABASE_URL` and `GRADMY_SEED_PASSWORD`, then run `npm run db:seed`.
 
 ## Phase 2 admissions
 

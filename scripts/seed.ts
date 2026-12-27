@@ -20,9 +20,9 @@ async function main() {
   const password = process.env.GRADMY_SEED_PASSWORD ?? "";
   if (
     process.env.NODE_ENV === "production" ||
-    new URL(url).pathname !== "/gradmy_test"
+    new URL(url).pathname !== "/gradly_test"
   ) {
-    throw new Error("Seed requires the isolated gradmy_test database.");
+    throw new Error("Seed requires the isolated gradly_test database.");
   }
   if (password.length < 12 || password.length > 128)
     throw new Error("Set GRADMY_SEED_PASSWORD to 12–128 characters.");

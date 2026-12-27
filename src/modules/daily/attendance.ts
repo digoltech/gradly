@@ -442,9 +442,13 @@ export async function decideAttendance(
   });
 }
 export async function finalizeAttendance(db: GradmyDb, now = new Date()) {
-  const localTime = sql`(${now.toISOString()}::timestamptz AT TIME ZONE ${batches.timeZone})`;
-  const lastEligible = sql`LEAST(${batches.endsOn}, ${localTime}::date - CASE WHEN
-    extract(hour from ${localTime}) * 60 + extract(minute from ${localTime}) < ${attendancePolicies.cutoffAt} THEN 1 ELSE 0 END)`;
+  // Coarse, zone-free prefilter. Batch zones are validated with Intl, which accepts
+  // offsets such as "-0530" that PostgreSQL's AT TIME ZONE rejects or reads with
+  // the inverted POSIX sign. No zone is more than 14 hours ahead of UTC, so the
+  // local day never exceeds UTC day + 1; the per-batch transaction below applies
+  // the exact local day and cutoff with localClock.
+  const latestLocalDay = addDays(now.toISOString().slice(0, 10), 1);
+  const lastEligible = sql`LEAST(${batches.endsOn}, ${latestLocalDay}::date)`;
   const candidates = await db
     .select({ id: batches.id })
     .from(attendancePolicies)

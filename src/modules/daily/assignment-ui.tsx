@@ -440,32 +440,23 @@ export async function AssignmentStaff({
 }) {
   const actor = await requireWorkspace(role),
     db = getDb();
-  const batches = await assignedBatchIds(db, actor.id, role === "admin");
+  const batchesPromise = assignedBatchIds(db, actor.id, role === "admin");
   const newAssignment = assignmentId === "new";
   if (assignmentId && !newAssignment && !id.safeParse(assignmentId).success)
     notFound();
-  const [assignment] =
-    assignmentId && !newAssignment && batches.length
-      ? await db
-          .select()
-          .from(assignments)
-          .where(
-            and(
-              eq(assignments.id, assignmentId),
-              inArray(
-                assignments.batchId,
-                batches.map((row) => row.id),
-              ),
-            ),
-          )
-      : [];
+  const [batches, [assignment]] = await Promise.all([
+    batchesPromise,
+    assignmentId && !newAssignment
+      ? db.select().from(assignments).where(eq(assignments.id, assignmentId))
+      : [],
+  ]);
   if (assignmentId && !newAssignment && !assignment) notFound();
   const selected = assignment
     ? batches.find((x) => x.id === assignment.batchId)
     : batchId
       ? batches.find((x) => x.id === batchId)
       : batches[0];
-  if (batchId && !selected) notFound();
+  if ((batchId || assignment) && !selected) notFound();
   const base = `/${role}/assignments`;
   if (!selected)
     return (
@@ -547,18 +538,23 @@ export async function AssignmentStaff({
     );
   }
   const [roster, nodes] = await Promise.all([
-    db
-      .select({ id: enrollments.id, name: internProfiles.name })
-      .from(enrollments)
-      .innerJoin(internProfiles, eq(internProfiles.id, enrollments.profileId))
-      .where(
-        and(
-          eq(enrollments.batchId, selected.id),
-          inArray(enrollments.state, ["upcoming", "active", "extended"]),
-        ),
-      )
-      .orderBy(asc(internProfiles.name))
-      .limit(1000),
+    !assignment || assignment.status === "draft"
+      ? db
+          .select({ id: enrollments.id, name: internProfiles.name })
+          .from(enrollments)
+          .innerJoin(
+            internProfiles,
+            eq(internProfiles.id, enrollments.profileId),
+          )
+          .where(
+            and(
+              eq(enrollments.batchId, selected.id),
+              inArray(enrollments.state, ["upcoming", "active", "extended"]),
+            ),
+          )
+          .orderBy(asc(internProfiles.name))
+          .limit(1000)
+      : [],
     selected.curriculumId
       ? db
           .select({ id: lessons.id, title: lessons.title })

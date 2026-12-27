@@ -938,6 +938,7 @@ export async function StaffAttendance({
       <AdmissionForm
         action={dailyStaff}
         label="Save attendance schedule"
+        submitUrl="/api/workspace/save?operation=attendance-policy"
         sticky
       >
         <Meta intent="attendance-policy" fields={{ batchId: batch.id }} />

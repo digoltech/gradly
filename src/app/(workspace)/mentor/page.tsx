@@ -27,7 +27,7 @@ export default async function Mentor() {
   const actor = await requireWorkspace("mentor");
   const db = getDb();
   // Batch and request counts in one round-trip; the review count shares the "Review next" query so the two always agree.
-  const [counts, queue] = await Promise.all([
+  const [counts, queue, assignedBatches] = await Promise.all([
     db.execute<{ active: number; requests: number }>(sql`
     WITH mine AS (
       SELECT id FROM batches WHERE mentor_id = ${actor.id} AND status = 'active'
@@ -40,6 +40,7 @@ export default async function Mentor() {
           AND ar.status = 'pending') AS requests
   `),
     mentorReviewQueue(db, actor.id),
+    AssignedBatches(),
   ]);
   const row = counts.rows[0] ?? { active: 0, requests: 0 };
   const active = Number(row.active);
@@ -137,7 +138,7 @@ export default async function Mentor() {
           </p>
         )}
       </SectionCard>
-      <AssignedBatches />
+      {assignedBatches}
       <SectionCard
         title="Shortcuts"
         description="Manage reviews, projects, and cohort updates."

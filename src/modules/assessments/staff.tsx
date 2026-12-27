@@ -53,18 +53,18 @@ export async function StaffAssessments({
 }) {
   const actor = await requireWorkspace(role),
     db = getDb();
-  const choices = await assignedBatchIds(db, actor.id, role === "admin");
+  const choicesPromise = assignedBatchIds(db, actor.id, role === "admin");
   if (
     (assessmentId && !id.safeParse(assessmentId).success) ||
     (reviewId && !id.safeParse(reviewId).success)
   )
     notFound();
-  const [existing] = assessmentId
-    ? await db
-        .select()
-        .from(assessments)
-        .where(eq(assessments.id, assessmentId))
-    : [];
+  const [choices, [existing]] = await Promise.all([
+    choicesPromise,
+    assessmentId
+      ? db.select().from(assessments).where(eq(assessments.id, assessmentId))
+      : [],
+  ]);
   if (assessmentId && !existing) notFound();
   const selected = existing?.batchId ?? batchId;
   const choice = selected ? choices.find((x) => x.id === selected) : choices[0];

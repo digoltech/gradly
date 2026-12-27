@@ -20,21 +20,27 @@ export function getAuth() {
   return auth;
 }
 
-export const getIdentity = cache(async () => {
+export const getSessionUser = cache(async () => {
   const requestHeaders = await headers();
   if (!requestHeaders.get("cookie")?.includes("better-auth.session_token="))
     return null;
   const result = await getAuth().api.getSession({ headers: requestHeaders });
   if (!result?.user || result.user.status !== "active") return null;
+  return result.user;
+});
+
+export const getIdentity = cache(async () => {
+  const account = await getSessionUser();
+  if (!account) return null;
   const grants = await getDb()
     .select({ role: roleGrant.role })
     .from(roleGrant)
-    .where(eq(roleGrant.userId, result.user.id));
+    .where(eq(roleGrant.userId, account.id));
   return {
-    id: result.user.id,
-    name: result.user.name,
-    email: result.user.email,
-    emailVerified: result.user.emailVerified,
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    emailVerified: account.emailVerified,
     roles: grants.map(({ role }) => role),
   };
 });

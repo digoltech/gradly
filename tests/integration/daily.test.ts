@@ -11,6 +11,7 @@ import {
   assignmentUploads,
   attendance,
   attendanceChanges,
+  attendancePolicies,
   attendanceRequests,
   enrollments,
   internProfiles,
@@ -198,6 +199,63 @@ afterAll(async () => {
     await pool.end();
   }
 });
+
+it.each(["Asia/Kolkata", "America/Los_Angeles", "+05:30", "-0530"])(
+  "keeps the schedule's initial local day and finalization boundary in %s",
+  async (timeZone) => {
+    const id = await saveBatch(db, admin, {
+      courseId: course,
+      curriculumId: version,
+      mentorId: mentor,
+      label: `Policy ${timeZone} ${key}`,
+      startsOn: date,
+      endsOn: "2099-12-31",
+      timeZone,
+      mode: "remote",
+      capacity: 2,
+      schedule: "Test",
+      policy: "",
+      holidays: "",
+      joiningInstructions: "Test",
+      status: "active",
+    });
+    const schedule = {
+      days: [1, 3, 5],
+      holidays: [holiday],
+      openAt: 540,
+      startAt: 600,
+      graceAt: 615,
+      cutoffAt: 720,
+      endAt: 1080,
+      checkout: true,
+      verify: false,
+      releaseOffset: 2,
+    };
+    const first = new Date("2026-12-03T23:30:00Z");
+    await saveAttendancePolicy(db, mentor, id, schedule, first);
+    await db
+      .update(attendancePolicies)
+      .set({ finalizedThrough: date })
+      .where(eq(attendancePolicies.batchId, id));
+    await saveAttendancePolicy(
+      db,
+      mentor,
+      id,
+      { ...schedule, releaseOffset: 4 },
+      new Date("2026-12-10T12:00:00Z"),
+    );
+    const [saved] = await db
+      .select()
+      .from(attendancePolicies)
+      .where(eq(attendancePolicies.batchId, id));
+    expect(saved).toMatchObject({
+      ...schedule,
+      releaseOffset: 4,
+      effectiveOn: localClock(first, timeZone).day,
+      finalizedThrough: date,
+    });
+  },
+);
 
 it("uses the batch-local work date, preserves raw timestamps and does not duplicate records", async () => {
   const schedule = {

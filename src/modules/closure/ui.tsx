@@ -497,20 +497,21 @@ export async function ClosureIndex({
 }) {
   const actor = await requireWorkspace(role),
     db = getDb();
-  const choices = await assignedBatchIds(db, actor.id, role === "admin");
-  if (batchId && !choices.some((x) => x.id === batchId)) notFound();
-  const courseList =
+  const [choices, courseList] = await Promise.all([
+    assignedBatchIds(db, actor.id, role === "admin"),
     area === "performance" && role === "admin"
-      ? await db
+      ? db
           .select({ id: courses.id, title: courses.title })
           .from(courses)
           .orderBy(asc(courses.title))
           .limit(300)
-      : [];
+      : [],
+  ]);
+  if (batchId && !choices.some((x) => x.id === batchId)) notFound();
   const course = courseId
     ? courseList.find((x) => x.id === courseId)
     : undefined;
-  const rubric = course ? await latestRubric(db, course.id) : undefined;
+  const rubricPromise = course ? latestRubric(db, course.id) : undefined;
   const title = {
     performance: "Performance",
     completion: "Completion queue",
@@ -521,8 +522,8 @@ export async function ClosureIndex({
   const displayBatches = choices.filter(
     (choice) => !batchId || choice.id === batchId,
   );
-  const roster = displayBatches.length
-    ? await db
+  const rosterPromise = displayBatches.length
+    ? db
         .select({
           id: enrollments.id,
           name: internProfiles.name,
@@ -549,6 +550,7 @@ export async function ClosureIndex({
         .orderBy(asc(internProfiles.name), asc(enrollments.id))
         .limit(150)
     : [];
+  const [rubric, roster] = await Promise.all([rubricPromise, rosterPromise]);
   return (
     <>
       <PageHeader title={title} />

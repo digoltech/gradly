@@ -1,5 +1,5 @@
 import "server-only";
-import { createDatabase, createPool } from "./runtime";
+import { createDatabase, createPool, warmPool } from "./runtime";
 import { databaseUrl } from "@/lib/env";
 
 const runtime = globalThis as typeof globalThis & {
@@ -7,8 +7,16 @@ const runtime = globalThis as typeof globalThis & {
 };
 let db: ReturnType<typeof createDatabase> | undefined;
 
-export function getDb() {
+function getPool() {
   runtime.gradmyPool ??= createPool(databaseUrl("DATABASE_URL"));
-  db ??= createDatabase(runtime.gradmyPool);
+  return runtime.gradmyPool;
+}
+
+export async function warmDatabase() {
+  await warmPool(getPool());
+}
+
+export function getDb() {
+  db ??= createDatabase(getPool());
   return db;
 }

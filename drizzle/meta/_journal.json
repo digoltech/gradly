@@ -57,6 +57,41 @@
       "when": 1796434112965,
       "tag": "0007_chilly_jamie_braddock",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798708717020,
+      "tag": "0008_wild_elektra",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798713539525,
+      "tag": "0009_quiet_sir_ram",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798716735178,
+      "tag": "0010_superb_war_machine",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798721193482,
+      "tag": "0011_crazy_colleen_wing",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798721698263,
+      "tag": "0012_chief_ricochet",
+      "breakpoints": true
     }
   ]
 }

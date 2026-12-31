@@ -5,7 +5,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import {
   closureDecision,
-  documentKind,
   hiringKind,
   recommendationKind,
   scoreCategories,
@@ -31,6 +30,9 @@ import {
   submitReflection,
 } from "./service";
 import {
+  activeDocumentKinds,
+  allowedGrades,
+  issueAlumniDocument,
   issueDocument,
   revokeDocument,
   saveDocumentTemplate,
@@ -155,21 +157,96 @@ export async function closureAction(
         await saveDocumentTemplate(
           db,
           actor.id,
-          z.enum(documentKind.enumValues).parse(data.kind),
+          z.enum(activeDocumentKinds).parse(data.kind),
           field(180).parse(data.title),
           field(8000).parse(data.body),
         );
         break;
       case "issue":
-        await issueDocument(
-          db,
-          actor.id,
-          id.parse(data.enrollment),
-          z.enum(documentKind.enumValues).parse(data.kind),
-          optionalId.parse(data.replaces) || undefined,
-        );
+      case "issue-alumni": {
+        const rawCount =
+          typeof data.studentCount === "string" ? data.studentCount.trim() : "";
+        const studentCount = rawCount
+          ? z.coerce.number().int().min(1).max(10000).parse(rawCount)
+          : undefined;
+        const phoneRaw =
+          typeof data.phone === "string" ? data.phone.trim() : "";
+        const phone = phoneRaw
+          ? z
+              .string()
+              .min(7)
+              .max(40)
+              .regex(/^[+()\d\s-]+$/)
+              .parse(phoneRaw)
+          : undefined;
+        const college =
+          typeof data.college === "string"
+            ? data.college.trim().slice(0, 160) || undefined
+            : undefined;
+        const degree =
+          typeof data.degree === "string"
+            ? data.degree.trim().slice(0, 160) || undefined
+            : undefined;
+        const gradeRaw =
+          typeof data.grade === "string" ? data.grade.trim() : "";
+        const grade = gradeRaw
+          ? z.enum(allowedGrades).parse(gradeRaw)
+          : undefined;
+        const startsRaw =
+          typeof data.startsOn === "string" ? data.startsOn.trim() : "";
+        const startsOn = startsRaw ? day.parse(startsRaw) : undefined;
+        const endsRaw =
+          typeof data.endsOn === "string" ? data.endsOn.trim() : "";
+        const endsOn = endsRaw ? day.parse(endsRaw) : undefined;
+        const batch =
+          typeof data.batch === "string"
+            ? data.batch.trim().slice(0, 80) || undefined
+            : undefined;
+        const internCode =
+          typeof data.internCode === "string"
+            ? data.internCode.trim().slice(0, 80) || undefined
+            : undefined;
+        const rawWeeks =
+          typeof data.durationWeeks === "string"
+            ? data.durationWeeks.trim()
+            : "";
+        const durationWeeks = rawWeeks
+          ? z.coerce.number().int().min(1).max(104).parse(rawWeeks)
+          : undefined;
+        const details = {
+          studentCount,
+          phone,
+          college,
+          degree,
+          grade,
+          startsOn,
+          endsOn,
+          batch,
+          internCode,
+          durationWeeks,
+        };
+        if (data.intent === "issue-alumni") {
+          await issueAlumniDocument(
+            db,
+            actor.id,
+            id.parse(data.alumni),
+            z.enum(activeDocumentKinds).parse(data.kind),
+            optionalId.parse(data.replaces) || undefined,
+            details,
+          );
+        } else {
+          await issueDocument(
+            db,
+            actor.id,
+            id.parse(data.enrollment),
+            z.enum(activeDocumentKinds).parse(data.kind),
+            optionalId.parse(data.replaces) || undefined,
+            details,
+          );
+        }
         message = "Document issued.";
         break;
+      }
       case "revoke":
         await revokeDocument(
           db,
@@ -231,6 +308,7 @@ export async function closureAction(
     }
     for (const path of [
       "/admin",
+      "/alumni",
       "/mentor",
       "/intern",
       "/management",

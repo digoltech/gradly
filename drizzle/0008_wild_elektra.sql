@@ -1,0 +1,1 @@
+ALTER TABLE "application_revisions" ALTER COLUMN "document_id" DROP NOT NULL;

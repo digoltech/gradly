@@ -18,6 +18,7 @@ import {
   internProfiles,
 } from "@/db/schema";
 import { DataTable } from "@/components/data-table";
+import { TableControls, TableSearch } from "@/components/table-controls";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { formatDate, formatDay, formatMinute } from "@/lib/dates";
@@ -862,44 +863,69 @@ export async function StaffAttendance({
         }}
         appliedFilters={[input.q, input.status, input.reported].filter(Boolean)}
         controls={
-          <Form action={`/${role}/attendance`} className="table-scope-filters">
-            <Select
-              label="Batch"
-              name="batch"
-              value={batch.id}
-              options={choices.map((x) => ({ value: x.id, label: x.label }))}
-            />
-            <Text
-              name="date"
-              label="Work date"
-              type="date"
-              value={selectedDay}
-            />
-            <Text name="q" label="Search roster" value={input.q} />
-            <Select
-              name="status"
-              label="Status"
-              value={input.status}
-              options={[
-                { value: "", label: "All" },
-                ...options(["present", "late", "pending", "absent", "leave"]),
-                { value: "No record", label: "No record" },
-              ]}
-            />
-            <Select
-              name="reported"
-              label="Reported status"
-              value={input.reported}
-              options={[
-                { value: "", label: "All" },
-                ...options(["present", "late", "pending", "absent", "leave"]),
-              ]}
-            />
-            <input type="hidden" name="sort" value={input.sort.key} />
-            <input type="hidden" name="dir" value={input.sort.direction} />
-            <Button variant="secondary" type="submit">
-              Apply filters
-            </Button>
+          <Form
+            key={params.toString()}
+            action={`/${role}/attendance`}
+            className="table-controls-form"
+          >
+            <TableControls
+              search={
+                <TableSearch
+                  name="q"
+                  defaultValue={input.q}
+                  label="Search roster"
+                  placeholder="Search interns…"
+                />
+              }
+            >
+              <Select
+                label="Batch"
+                name="batch"
+                value={batch.id}
+                options={choices.map((x) => ({ value: x.id, label: x.label }))}
+              />
+              <Text
+                name="date"
+                label="Work date"
+                type="date"
+                value={selectedDay}
+              />
+              <Select
+                name="status"
+                label="Status"
+                value={input.status}
+                options={[
+                  { value: "", label: "All" },
+                  ...options(["present", "late", "pending", "absent", "leave"]),
+                  { value: "No record", label: "No record" },
+                ]}
+              />
+              <Select
+                name="reported"
+                label="Reported status"
+                value={input.reported}
+                options={[
+                  { value: "", label: "All" },
+                  ...options(["present", "late", "pending", "absent", "leave"]),
+                ]}
+              />
+              <input type="hidden" name="sort" value={input.sort.key} />
+              <input type="hidden" name="dir" value={input.sort.direction} />
+              <div className="table-filter-actions">
+                <Button variant="secondary" type="submit">
+                  Apply filters
+                </Button>
+                {(input.q || input.status || input.reported) && (
+                  <Button variant="ghost" asChild>
+                    <Link
+                      href={`/${role}/attendance?batch=${encodeURIComponent(batch.id)}&date=${encodeURIComponent(selectedDay)}`}
+                    >
+                      Clear filters
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </TableControls>
           </Form>
         }
         context={`${batch.label} · ${selectedDay} · ${batch.timeZone}`}

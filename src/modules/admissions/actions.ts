@@ -105,12 +105,12 @@ export async function publicInquiry(
       ).rows;
       if (counter.count > limit)
         throw new AdmissionError(
-          "Too many inquiries. Try again in ten minutes.",
+          "Too many contact requests. Try again in ten minutes.",
         );
     }
     const ref = await recordInquiry(db, { ...data, source: "website" });
     revalidatePath("/admin/inquiries");
-    return good(`Inquiry received. Reference ${ref}.`);
+    return good(`Message received. Reference ${ref}.`);
   } catch (error) {
     return failure(error);
   }

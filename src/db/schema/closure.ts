@@ -196,6 +196,8 @@ export const documentKind = pgEnum("issued_document_kind", [
   "completion",
   "recommendation",
   "certificate",
+  "loi",
+  "nda",
 ]);
 export const documentTemplates = pgTable(
   "document_templates",
@@ -216,9 +218,10 @@ export const issuedDocuments = pgTable(
   "issued_documents",
   {
     id: uuid().primaryKey().defaultRandom(),
-    enrollmentId: uuid("enrollment_id")
-      .notNull()
-      .references(() => enrollments.id),
+    enrollmentId: uuid("enrollment_id").references(() => enrollments.id),
+    alumniProfileId: uuid("alumni_profile_id").references(
+      () => alumniProfiles.id,
+    ),
     templateId: uuid("template_id").references(() => documentTemplates.id),
     decisionId: uuid("decision_id").references(() => completionDecisions.id),
     replacedId: uuid("replaced_id"),
@@ -236,7 +239,12 @@ export const issuedDocuments = pgTable(
   },
   (t) => [
     index().on(t.enrollmentId, t.kind, t.createdAt),
+    index().on(t.alumniProfileId, t.kind, t.createdAt),
     unique().on(t.replacedId),
+    check(
+      "issued_document_owner_check",
+      sql`num_nonnulls(${t.enrollmentId}, ${t.alumniProfileId}) = 1`,
+    ),
   ],
 );
 export const announcementScope = pgEnum("announcement_scope", [
@@ -349,6 +357,39 @@ export const collegeDocuments = pgTable(
     check(
       "college_document_status",
       sql`${t.status} in ('pending','clean','rejected')`,
+    ),
+  ],
+);
+
+export const alumniProfiles = pgTable(
+  "alumni_profiles",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    phone: text().notNull(),
+    program: text().notNull().default(""),
+    courseId: uuid("course_id").references(() => courses.id, {
+      onDelete: "set null",
+    }),
+    batch: text().notNull().default(""),
+    internshipYear: integer("internship_year"),
+    college: text().notNull().default(""),
+    degree: text().notNull().default(""),
+    step: integer().notNull().default(1),
+    completedAt: time("completed_at"),
+    createdAt: created(),
+    updatedAt: time("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index().on(t.internshipYear),
+    check("alumni_step_bounds", sql`${t.step} between 1 and 2`),
+    check(
+      "alumni_internship_year_bounds",
+      sql`${t.internshipYear} is null or ${t.internshipYear} between 1990 and 2100`,
     ),
   ],
 );

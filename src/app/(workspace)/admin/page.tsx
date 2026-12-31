@@ -114,7 +114,11 @@ export default async function Admin() {
     {
       id: "inquiries",
       count: newInquiries,
-      title: plural(newInquiries, "new inquiry", "new inquiries"),
+      title: plural(
+        newInquiries,
+        "new contact request",
+        "new contact requests",
+      ),
       meta: "Admissions",
       href: "/admin/inquiries?status=new",
     },
@@ -145,7 +149,7 @@ export default async function Admin() {
         actions={
           <>
             <Button asChild variant="outline">
-              <Link href="/admin/inquiries?status=new">Inquiries</Link>
+              <Link href="/admin/inquiries?status=new">Contacts</Link>
             </Button>
             <Button asChild>
               <Link href="/admin/applications?status=pending">
@@ -170,7 +174,7 @@ export default async function Admin() {
         />
         <StatTile
           value={newInquiries.toLocaleString("en-IN")}
-          label="New inquiries"
+          label="New contacts"
           href="/admin/inquiries?status=new"
           icon={ChatCircleDotsIcon}
         />

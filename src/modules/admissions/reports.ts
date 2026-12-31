@@ -60,7 +60,7 @@ export const admissionReports = {
     column("end", "End date"),
     column("status", "Status", true),
   ]),
-  inquiries: report("Inquiries", { key: "created", direction: "desc" }, [
+  inquiries: report("Contacts", { key: "created", direction: "desc" }, [
     column("name", "Name"),
     column("email", "Email"),
     column("status", "Status", true),

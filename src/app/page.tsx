@@ -21,7 +21,7 @@ const steps = [
   {
     title: "Apply in minutes",
     description:
-      "Create an account, fill in five short steps and upload your resume.",
+      "Create an account, fill in five short steps and optionally attach your resume.",
   },
   {
     title: "Learn and build",
@@ -118,15 +118,15 @@ export default async function Home() {
             </Button>
           </div>
           {courses.length ? (
-            <div className="program-grid">
-              {courses.slice(0, 3).map((course) => (
+            <div className="program-grid" data-layout="featured">
+              {courses.slice(0, 4).map((course) => (
                 <ProgramCard key={course.id} course={course} headingLevel={3} />
               ))}
             </div>
           ) : (
             <p className="section-card text-sm text-muted-foreground">
-              New batches are being planned. Send an inquiry and we will tell
-              you when applications open.
+              New batches are being planned. Contact us and we will tell you
+              when applications open.
             </p>
           )}
         </section>
@@ -135,7 +135,7 @@ export default async function Home() {
           <div className="grid gap-1">
             <p className="text-eyebrow text-primary">How it works</p>
             <h2 id="how-title" className="public-section-title">
-              From inquiry to certificate
+              From first contact to certificate
             </h2>
           </div>
           <ol className="how-steps">
@@ -166,7 +166,7 @@ export default async function Home() {
               className="signature-action"
               data-style="lime"
             >
-              Send an inquiry
+              Contact us
             </Link>
           </div>
         </section>

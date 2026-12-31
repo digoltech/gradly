@@ -1,7 +1,7 @@
 import { Field, inputClass } from "@/components/ui/field";
 import { cn } from "@/lib/classes";
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; disabled?: boolean };
 
 /** Label row shared by every field: semibold label plus a visual required marker (the input carries `required` for assistive tech). */
 function Label({
@@ -51,7 +51,11 @@ export function Select({
           <option value="">Select {label.toLowerCase()}</option>
         )}
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+          >
             {option.label}
           </option>
         ))}

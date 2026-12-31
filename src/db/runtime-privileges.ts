@@ -38,6 +38,7 @@ const tablesByPrivilege = {
     "notification_preferences",
     "announcement_attachments",
     "college_documents",
+    "alumni_profiles",
   ],
   "SELECT, INSERT, DELETE": ["role_grants"],
   "SELECT, INSERT, UPDATE, DELETE": [

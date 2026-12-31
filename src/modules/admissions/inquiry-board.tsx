@@ -21,9 +21,9 @@ export function InquiryBoard({
 }) {
   const today = localDay();
   return (
-    <section aria-label="Inquiry pipeline" className="grid gap-3">
+    <section aria-label="Contact pipeline" className="grid gap-3">
       <p className="text-sm text-muted-foreground">
-        Open an inquiry to log contact and move it to the next stage.
+        Open a contact request to log follow-up and move it to the next stage.
         {truncated &&
           " Showing the 300 newest matches; narrow the filters to see older ones."}
       </p>

@@ -33,10 +33,10 @@ export default async function Programs() {
         ) : (
           <EmptyState
             title="No programs are open right now"
-            description="Applications will open when a program is published. Send an inquiry and we will let you know."
+            description="Applications will open when a program is published. Contact us and we will let you know."
             action={
               <Button asChild>
-                <Link href="/inquiry">Send an inquiry</Link>
+                <Link href="/inquiry">Contact us</Link>
               </Button>
             }
           />

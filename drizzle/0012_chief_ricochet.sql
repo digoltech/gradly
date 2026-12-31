@@ -1,0 +1,1 @@
+ALTER TABLE "alumni_profiles" ADD COLUMN "batch" text DEFAULT '' NOT NULL;

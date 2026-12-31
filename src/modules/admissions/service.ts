@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   and,
+  asc,
   desc,
   eq,
   exists,
@@ -33,6 +34,7 @@ import { assertActiveAdmin } from "@/modules/staff/service";
 import {
   AdmissionError,
   applicationSteps,
+  batchIneligibilityReason,
   isEditable,
   localDay,
   occupiedStates,
@@ -433,7 +435,7 @@ export async function updateInquiry(
       .select()
       .from(inquiries)
       .where(eq(inquiries.id, inquiryId));
-    requireResult(record, "Inquiry no longer exists.");
+    requireResult(record, "Contact record no longer exists.");
     let applicationId = record.applicationId;
     if (input.convert && !applicationId) {
       const [person] = await tx
@@ -564,10 +566,6 @@ export async function submitApplication(
       )
       .orderBy(desc(admissionDocuments.createdAt))
       .limit(1);
-    if (!document)
-      throw new AdmissionError(
-        "Upload a resume and wait for a clean scan before submitting.",
-      );
     const [previous] = await tx
       .select({ number: applicationRevisions.number })
       .from(applicationRevisions)
@@ -578,7 +576,7 @@ export async function submitApplication(
       applicationId: id,
       number: (previous?.number ?? 0) + 1,
       batchId: app.batchId,
-      documentId: document.id,
+      documentId: document?.id ?? null,
       snapshot: { ...app.draft, ...additional },
       consentAt: new Date(),
     });
@@ -592,6 +590,54 @@ export async function submitApplication(
       body: "Your application is ready for review.",
     });
     await audit(tx, actor, "application.submitted", "application", id);
+  });
+}
+export async function listBatchOptions(
+  db: GradmyDb,
+  options: { courseId?: string; currentBatchId?: string } = {},
+) {
+  const rows = await db
+    .select({
+      id: batches.id,
+      label: batches.label,
+      status: batches.status,
+      endsOn: batches.endsOn,
+      timeZone: batches.timeZone,
+      curriculumId: batches.curriculumId,
+      curriculumPublished: sql<boolean>`${curriculumVersions.publishedAt} is not null`,
+      mentorId: batches.mentorId,
+      mentorStatus: user.status,
+      mentorHasRole: sql<boolean>`exists (
+        select 1 from ${roleGrant}
+        where ${roleGrant.userId} = ${batches.mentorId}
+          and ${roleGrant.role} = 'mentor'
+      )`,
+      occupied: sql<number>`(
+        select count(*)::int from ${enrollments}
+        where ${enrollments.batchId} = ${batches.id}
+          and ${inArray(enrollments.state, occupiedStates)}
+      )`,
+      capacity: batches.capacity,
+    })
+    .from(batches)
+    .leftJoin(
+      curriculumVersions,
+      eq(curriculumVersions.id, batches.curriculumId),
+    )
+    .leftJoin(user, eq(user.id, batches.mentorId))
+    .where(
+      options.courseId ? eq(batches.courseId, options.courseId) : undefined,
+    )
+    .orderBy(asc(batches.label))
+    .limit(250);
+  return rows.map((row) => {
+    const reason = batchIneligibilityReason(row);
+    const keepCurrent = row.id === options.currentBatchId;
+    return {
+      value: row.id,
+      label: reason ? `${row.label} (${reason})` : row.label,
+      disabled: Boolean(reason) && !keepCurrent,
+    };
   });
 }
 async function eligibleBatch(
@@ -674,28 +720,32 @@ export async function decideApplication(
         "The applicant must have an active verified account.",
       );
       const [revision] = await tx
-        .select()
+        .select({
+          revision: applicationRevisions,
+          documentStatus: admissionDocuments.status,
+        })
         .from(applicationRevisions)
-        .innerJoin(
+        .leftJoin(
           admissionDocuments,
-          and(
-            eq(admissionDocuments.id, applicationRevisions.documentId),
-            eq(admissionDocuments.status, "clean"),
-          ),
+          eq(admissionDocuments.id, applicationRevisions.documentId),
         )
         .where(eq(applicationRevisions.applicationId, id))
         .orderBy(desc(applicationRevisions.number))
         .limit(1);
-      if (!revision)
+      if (
+        !revision ||
+        (revision.revision.documentId !== null &&
+          revision.documentStatus !== "clean")
+      )
         throw new AdmissionError(
-          "A complete application with a clean resume is required.",
+          "A complete submitted application is required. Any attached resume must pass scanning.",
         );
       const batch = await eligibleBatch(tx, input.batchId, app.courseId);
       let [profile] = await tx
         .select()
         .from(internProfiles)
         .where(eq(internProfiles.userId, app.userId));
-      const data = revision.application_revisions.snapshot;
+      const data = revision.revision.snapshot;
       if (!profile)
         [profile] = await tx
           .insert(internProfiles)

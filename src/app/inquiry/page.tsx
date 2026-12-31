@@ -15,13 +15,13 @@ export default async function Inquiry() {
         <div className="public-split">
           <div className="auth-card" data-align="start">
             <PageHeader
-              eyebrow="Inquiry"
+              eyebrow="Contact"
               title="Ask about an internship"
               description="Fields marked * are required."
             />
             <AdmissionForm
               action={publicInquiry}
-              label="Send inquiry"
+              label="Send message"
               className="grid gap-4"
             >
               <input type="hidden" name="source" value="website" />
@@ -48,7 +48,7 @@ export default async function Inquiry() {
               <Checkbox
                 name="consent"
                 required
-                label="I agree that Gradmy may use these details to respond to my inquiry."
+                label="I agree that Gradmy may use these details to respond to my message."
               />
             </AdmissionForm>
           </div>

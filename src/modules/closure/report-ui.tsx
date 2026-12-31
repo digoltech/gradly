@@ -191,7 +191,7 @@ export async function OperationsReports({
               ]
             : undefined
         }
-        description="Enrollment cohorts are filtered by start date. Inquiry periods use the inquiry date."
+        description="Enrollment cohorts are filtered by start date. Contact periods use the contact date."
       />
       {!path && (
         <ChipFilter
@@ -280,9 +280,9 @@ export async function ManagementOverview({
       target: "enrollments",
     },
     {
-      title: "Inquiries",
+      title: "Contacts",
       value: metrics.inquiry,
-      note: "Inquiries received during the selected period",
+      note: "Contact requests received during the selected period",
       target: "inquiries",
     },
     {

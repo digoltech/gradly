@@ -208,7 +208,7 @@ export function ResumeControls({
   return (
     <section className="grid gap-3" aria-labelledby="resume-heading">
       <h2 id="resume-heading" className="text-lg font-semibold">
-        Resume
+        Resume (optional)
       </h2>
       <label htmlFor="resume" className="file-drop">
         <UploadSimpleIcon
@@ -221,7 +221,7 @@ export function ResumeControls({
             {file ? file.name : "Drop your resume or browse"}
           </span>
           <span className="text-xs text-muted-foreground">
-            PDF, up to 10 MB
+            PDF, up to 10 MB · Optional. Only scanned PDFs are attached.
           </span>
         </span>
         <input

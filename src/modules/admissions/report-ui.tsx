@@ -30,6 +30,7 @@ import {
   reportSort,
   type AdmissionReport,
 } from "./reports";
+import { listBatchOptions } from "./service";
 import { FormDialog } from "@/components/form-dialog";
 import { InquiryBoard } from "./inquiry-board";
 import { internSheetActions } from "./intern-sheet";
@@ -92,49 +93,52 @@ export async function AdmissionReportPage({
   const page = pageNumber(query.page);
   const board =
     section === "inquiries" && !management && query.view === "board";
-  const [totalCount, filteredCount, rows, courseList, batchList, owners] =
-    await Promise.all([
-      countReport(db, section, reportFilters(section, {})),
-      params.size ? countReport(db, section, filters) : undefined,
-      board
-        ? reportRows(
-            db,
-            section,
-            { ...filters, status: undefined },
-            sort,
-            boardLimit + 1,
+  const bulkDecision =
+    section === "applications" && !management && decisionFields;
+  const [
+    totalCount,
+    filteredCount,
+    rows,
+    courseList,
+    batchList,
+    decisionBatchList,
+    owners,
+  ] = await Promise.all([
+    countReport(db, section, reportFilters(section, {})),
+    params.size ? countReport(db, section, filters) : undefined,
+    board
+      ? reportRows(
+          db,
+          section,
+          { ...filters, status: undefined },
+          sort,
+          boardLimit + 1,
+        )
+      : reportRows(db, section, filters, sort, pageSize, (page - 1) * pageSize),
+    showCourse
+      ? db
+          .select({ id: courses.id, label: courses.title })
+          .from(courses)
+          .orderBy(asc(courses.title))
+          .limit(250)
+          .then(toOptions)
+      : [],
+    showBatch ? batchOptions() : [],
+    bulkDecision ? listBatchOptions(db) : [],
+    section === "inquiries"
+      ? db
+          .select({ id: user.id, label: user.name })
+          .from(user)
+          .innerJoin(
+            roleGrant,
+            and(eq(roleGrant.userId, user.id), eq(roleGrant.role, "admin")),
           )
-        : reportRows(
-            db,
-            section,
-            filters,
-            sort,
-            pageSize,
-            (page - 1) * pageSize,
-          ),
-      showCourse
-        ? db
-            .select({ id: courses.id, label: courses.title })
-            .from(courses)
-            .orderBy(asc(courses.title))
-            .limit(250)
-            .then(toOptions)
-        : [],
-      showBatch ? batchOptions() : [],
-      section === "inquiries"
-        ? db
-            .select({ id: user.id, label: user.name })
-            .from(user)
-            .innerJoin(
-              roleGrant,
-              and(eq(roleGrant.userId, user.id), eq(roleGrant.role, "admin")),
-            )
-            .where(eq(user.status, "active"))
-            .orderBy(asc(user.name))
-            .limit(200)
-            .then(toOptions)
-        : [],
-    ]);
+          .where(eq(user.status, "active"))
+          .orderBy(asc(user.name))
+          .limit(200)
+          .then(toOptions)
+      : [],
+  ]);
   const internSheets =
     section === "interns" && !management
       ? await internSheetActions(rows.map((row) => row.id))
@@ -173,13 +177,11 @@ export async function AdmissionReportPage({
       : section === "batches"
         ? "batch"
         : section === "inquiries"
-          ? "inquiry"
+          ? "contact"
           : undefined;
   const columns = management
     ? definition.columns.filter((field) => field.key !== "degree")
     : definition.columns;
-  const bulkDecision =
-    section === "applications" && !management && decisionFields;
   const chipHref = (status: string) => {
     const next = new URLSearchParams(
       Object.entries(filters).flatMap(([name, value]) =>
@@ -200,7 +202,7 @@ export async function AdmissionReportPage({
     return text ? `${pathname}?${text}` : pathname;
   };
   const viewToggle = section === "inquiries" && !management && (
-    <nav className="view-toggle" aria-label="Inquiry view">
+    <nav className="view-toggle" aria-label="Contact view">
       <Link href={viewHref("table")} aria-current={board ? undefined : "page"}>
         Table
       </Link>
@@ -221,7 +223,7 @@ export async function AdmissionReportPage({
               <Button asChild>
                 <Link href={`${pathname}/new`}>
                   <Plus size={17} aria-hidden="true" />
-                  New inquiry
+                  New contact
                 </Link>
               </Button>
             </>
@@ -238,7 +240,7 @@ export async function AdmissionReportPage({
               <TableSearch
                 name="q"
                 defaultValue={filters.q}
-                label="Search inquiries"
+                label="Search contacts"
               />
             }
           >
@@ -340,7 +342,7 @@ export async function AdmissionReportPage({
                 label="Record decisions"
               >
                 <input type="hidden" name="intent" value="decision" />
-                {decisionFields(batchList)}
+                {decisionFields(decisionBatchList)}
               </AdmissionForm>
             </FormDialog>
           ) : undefined

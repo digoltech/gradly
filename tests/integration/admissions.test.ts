@@ -150,26 +150,28 @@ it("F03–F08 persists the admissions lifecycle and protects the final seat", as
     { skills: "SQL", experience: "", github: "", linkedin: "", portfolio: "" },
     { batchId: batch, mode: "remote", joiningDate: "", duration: "" },
   ];
-  for (const [actor, app] of [
-    [first, app1],
-    [second, app2],
-  ]) {
+  for (const [actor, app, status] of [
+    [first, app1, "clean"],
+    [second, app2, "pending"],
+  ] as const) {
     for (const [index, step] of steps.entries())
       await saveStep(db, actor, app, index + 1, step);
-    await expect(submitApplication(db, actor, app, {}, true)).rejects.toThrow(
-      "clean scan",
-    );
     await db.insert(admissionDocuments).values({
       applicationId: app,
       objectKey: `fixture/${app}`,
       fileName: "resume.pdf",
       bytes: 12,
-      status: "clean",
+      status,
       expiresAt: new Date(),
     });
     await submitApplication(db, actor, app, {}, true);
     await submitApplication(db, actor, app, {}, true);
   }
+  const [secondRevision] = await db
+    .select()
+    .from(applicationRevisions)
+    .where(eq(applicationRevisions.applicationId, app2));
+  expect(secondRevision.documentId).toBeNull();
   await expect(saveStep(db, second, app1, 1, steps[0])).rejects.toThrow(
     "unavailable",
   );
@@ -237,6 +239,71 @@ it("F03–F08 persists the admissions lifecycle and protects the final seat", as
       .from(internProfiles)
       .where(eq(internProfiles.id, moved.profileId)),
   ).toHaveLength(1);
+
+  const third = `third-${marker}`,
+    fourth = `fourth-${marker}`;
+  await db.insert(user).values(
+    [third, fourth].map((id) => ({
+      id,
+      name: id,
+      email: `${id}@example.test`,
+      emailVerified: true,
+    })),
+  );
+  const openBatch = await saveBatch(db, admin, {
+    ...batchDefaults,
+    capacity: 2,
+    label: `Optional resume ${marker}`,
+  });
+  const app3 = await startApplication(db, third, course);
+  const app4 = await startApplication(db, fourth, course);
+  for (const [index, step] of steps.entries()) {
+    await saveStep(db, third, app3, index + 1, step);
+    await saveStep(db, fourth, app4, index + 1, step);
+  }
+  await submitApplication(db, third, app3, {}, true);
+  const [noResumeRevision] = await db
+    .select()
+    .from(applicationRevisions)
+    .where(eq(applicationRevisions.applicationId, app3));
+  expect(noResumeRevision.documentId).toBeNull();
+  await decideApplication(db, admin, app3, {
+    status: "approved",
+    batchId: openBatch,
+    note: "",
+    internal: "",
+  });
+  expect(
+    await db
+      .select()
+      .from(enrollments)
+      .where(eq(enrollments.applicationId, app3)),
+  ).toHaveLength(1);
+
+  const [pendingDoc] = await db
+    .insert(admissionDocuments)
+    .values({
+      applicationId: app4,
+      objectKey: `fixture/${app4}`,
+      fileName: "resume.pdf",
+      bytes: 12,
+      status: "clean",
+      expiresAt: new Date(),
+    })
+    .returning();
+  await submitApplication(db, fourth, app4, {}, true);
+  await db
+    .update(admissionDocuments)
+    .set({ status: "pending" })
+    .where(eq(admissionDocuments.id, pendingDoc.id));
+  await expect(
+    decideApplication(db, admin, app4, {
+      status: "approved",
+      batchId: openBatch,
+      note: "",
+      internal: "",
+    }),
+  ).rejects.toThrow("must pass scanning");
 });
 
 it("F03 rolls back a course write when its audit entry cannot be saved", async () => {

@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pdfmake"],
+  outputFileTracingIncludes: {
+    "/*": ["./src/modules/closure/assets/**/*"],
+  },
   agentRules: false,
   logging: { incomingRequests: false },
   experimental: {

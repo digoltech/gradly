@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   admissionDocuments,
   applications,
-  batches,
   colleges,
   courses,
   registrationForms,
@@ -18,6 +17,7 @@ import { editApplication } from "@/modules/admissions/actions";
 import { AdmissionForm, ResumeControls } from "@/modules/admissions/form";
 import { Select, Text, options } from "@/modules/admissions/fields";
 import { id, isEditable } from "@/modules/admissions/rules";
+import { listBatchOptions } from "@/modules/admissions/service";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const titles = [
@@ -69,18 +69,7 @@ export default async function Application({
     Math.min(app.step, Number.isInteger(requested) ? requested : app.step, 5),
   );
   const [batchList, collegeList, forms, docs] = await Promise.all([
-    step === 4
-      ? db
-          .select()
-          .from(batches)
-          .where(
-            and(
-              eq(batches.courseId, app.courseId),
-              inArray(batches.status, ["upcoming", "active"]),
-            ),
-          )
-          .orderBy(asc(batches.startsOn))
-      : [],
+    step === 4 ? listBatchOptions(db, { courseId: app.courseId }) : [],
     step === 2
       ? db
           .select()
@@ -261,7 +250,7 @@ export default async function Application({
               value={app.batchId ?? ""}
               options={[
                 { value: "", label: "Any available batch" },
-                ...batchList.map((x) => ({ value: x.id, label: x.label })),
+                ...batchList,
               ]}
             />
             <Select

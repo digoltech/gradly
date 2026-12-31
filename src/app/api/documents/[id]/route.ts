@@ -29,7 +29,11 @@ export async function GET(
       status: 303,
       headers: { ...headers, Location: location },
     });
-  } catch {
+  } catch (error) {
+    console.error(
+      "Document download failed.",
+      error instanceof Error ? error.name : "UnknownError",
+    );
     return new Response("Document unavailable.", { status: 404, headers });
   }
 }

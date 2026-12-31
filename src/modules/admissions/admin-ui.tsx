@@ -37,6 +37,7 @@ import { adminForm } from "./actions";
 import { AdmissionForm, ResumeDownload } from "./form";
 import { Select, Text, options, type Option } from "./fields";
 import { enrollmentStates, id } from "./rules";
+import { listBatchOptions } from "./service";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const db = getDb;
@@ -89,15 +90,11 @@ async function courseOptions() {
       .limit(250),
   );
 }
-const batchOptions = cache(async function batchOptions(courseId?: string) {
-  return values(
-    await db()
-      .select({ id: batches.id, label: batches.label })
-      .from(batches)
-      .where(courseId ? eq(batches.courseId, courseId) : undefined)
-      .orderBy(asc(batches.label))
-      .limit(250),
-  );
+const batchOptions = cache(async function batchOptions(
+  courseId?: string,
+  currentBatchId?: string,
+) {
+  return listBatchOptions(db(), { courseId, currentBatchId });
 });
 
 export async function AdminIndex({
@@ -121,6 +118,8 @@ export async function AdminIndex({
 }
 
 function DecisionFields({ batchList }: { batchList: Option[] }) {
+  const hasEligible = batchList.some((option) => !option.disabled);
+  const hasIneligible = batchList.some((option) => option.disabled);
   return (
     <>
       <Select
@@ -136,6 +135,13 @@ function DecisionFields({ batchList }: { batchList: Option[] }) {
           { value: "", label: "Choose a batch for approval" },
           ...batchList,
         ]}
+        hint={
+          !hasEligible
+            ? "No eligible open batch is available for approval. Open a batch with an active mentor, published curriculum, and available seats."
+            : hasIneligible
+              ? "Ineligible batches are disabled."
+              : undefined
+        }
       />
       <Text name="note" label="Message to applicant" area />
       <Text name="internal" label="Internal review note" area />
@@ -569,8 +575,8 @@ export async function AdminDetail({
     if (isNew)
       return (
         <>
-          <PageHeader title="New inquiry" />
-          <AdmissionForm action={adminForm} label="Record inquiry">
+          <PageHeader title="New contact" />
+          <AdmissionForm action={adminForm} label="Record contact">
             <Hidden intent="newInquiry" />
             <Text name="name" label="Full name" required />
             <Text name="email" label="Email" type="email" required />
@@ -593,7 +599,7 @@ export async function AdminDetail({
               label="Course"
               options={[empty, ...(await courseOptions())]}
             />
-            <Text name="message" label="Inquiry" area required />
+            <Text name="message" label="Message" area required />
             <Checkbox
               name="consent"
               required
@@ -633,7 +639,7 @@ export async function AdminDetail({
           <p className="whitespace-pre-wrap">{x.message}</p>
           {duplicates.length > 0 && (
             <p className="text-sm">
-              Other inquiries use this email. Review for duplicates.
+              Other contacts use this email. Review for duplicates.
             </p>
           )}
           {x.applicationId && (
@@ -748,7 +754,13 @@ export async function AdminDetail({
                       value: String(value),
                     }))}
                 />
-                <ResumeDownload id={revision.documentId} />
+                {revision.documentId ? (
+                  <ResumeDownload id={revision.documentId} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No resume attached.
+                  </p>
+                )}
               </SectionCard>
             ))}
           </div>
@@ -932,7 +944,7 @@ export async function AdminDetail({
                     name="batchId"
                     label="Batch"
                     value={record.batchId}
-                    options={await batchOptions(course)}
+                    options={await batchOptions(course, record.batchId)}
                     required
                   />
                   <Text

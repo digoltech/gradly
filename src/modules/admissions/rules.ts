@@ -140,4 +140,34 @@ export function localDay(zone = "Asia/Kolkata") {
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join("-");
 }
+export type BatchEligibilityInput = {
+  status: string;
+  endsOn: string;
+  timeZone: string;
+  curriculumId: string | null;
+  curriculumPublished: boolean;
+  mentorId: string | null;
+  mentorStatus: string | null;
+  mentorHasRole: boolean;
+  occupied: number;
+  capacity: number;
+};
+export function batchIneligibilityReason(
+  batch: BatchEligibilityInput,
+  today = localDay(batch.timeZone),
+): string | null {
+  if (!["upcoming", "active"].includes(batch.status))
+    return batch.status.replaceAll("_", " ");
+  if (batch.endsOn < today) return "ended";
+  if (!batch.curriculumId || !batch.curriculumPublished)
+    return "no published curriculum";
+  if (
+    !batch.mentorId ||
+    batch.mentorStatus !== "active" ||
+    !batch.mentorHasRole
+  )
+    return "no active mentor";
+  if (batch.occupied >= batch.capacity) return "full";
+  return null;
+}
 export class AdmissionError extends Error {}

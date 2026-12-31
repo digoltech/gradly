@@ -36,7 +36,7 @@ export function WorkspaceNav({
           { href: "/admin/batches", label: "Batches", icon: Users },
           {
             href: "/admin/inquiries",
-            label: "Inquiries",
+            label: "Contacts",
             icon: ChatsCircleIcon,
           },
           {

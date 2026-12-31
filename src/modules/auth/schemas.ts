@@ -35,6 +35,8 @@ export function safeAuthDestination(value: string | undefined) {
     return "/workspace";
   }
   const url = new URL(value, "https://gradmy.invalid");
+  if (url.pathname === "/alumni" || url.pathname === "/alumni/register")
+    return url.pathname;
   const course = z.uuid().safeParse(url.searchParams.get("course"));
   if (url.pathname === "/apply" && course.success)
     return "/apply?course=" + course.data;

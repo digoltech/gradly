@@ -78,7 +78,7 @@ For fictional local accounts, apply the migration to an isolated database named 
 
 ## Phase 2 admissions
 
-In the admin workspace, invite and activate a mentor, create a course, and publish a curriculum version. Create a batch with that mentor and version, open the batch, and publish the course. Applicants can then browse Programs, send an inquiry, or start an application. The application requires a scanned PDF resume before submission. Approve a submitted application into an eligible batch to grant intern access.
+In the admin workspace, invite and activate a mentor, create a course, and publish a curriculum version. Create a batch with that mentor and version, open the batch, and publish the course. Applicants can then browse Programs, send an inquiry, or start an application. Applicants can optionally attach a scanned PDF resume before submission. Approve a submitted application into an eligible batch to grant intern access.
 
 Set CLAMAV_HOST and CLAMAV_PORT for a ClamAV daemon on the same machine or a trusted private network. For the Windows development machine, the verified portable ClamAV package is under the user's Local AppData Gradmy/ClamAV folder. The existing clamd.conf binds to 127.0.0.1:3310. To restart it or refresh signatures, run clamd.exe with that clamd.conf and freshclam.exe with the adjacent freshclam.conf, respectively. Run the scanner separately from the Next.js process.
 

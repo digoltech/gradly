@@ -54,7 +54,7 @@ const definitions: Record<Report, [string, string][]> = {
   inquiries: [
     ["course", "Course"],
     ["status", "Pipeline stage"],
-    ["total", "Inquiries"],
+    ["total", "Contacts"],
   ],
   batches: [
     ["batch", "Batch"],
@@ -78,7 +78,7 @@ export const reportLabel: Record<Report, string> = {
   projects: "Project progress",
   assessments: "Assessment results",
   performance: "Published performance",
-  inquiries: "Inquiry pipeline",
+  inquiries: "Contact pipeline",
   batches: "Batch and cohort history",
   mentors: "Mentor workload",
 };

@@ -113,7 +113,7 @@ function staffSections(role: StaffRole): NavSection[] {
           },
           {
             href: "/management/inquiries",
-            label: "Inquiries",
+            label: "Contacts",
             icon: ChatsCircleIcon,
           },
           {
@@ -182,7 +182,7 @@ function staffSections(role: StaffRole): NavSection[] {
           label: "Applications",
           icon: ClipboardTextIcon,
         },
-        { href: "/admin/inquiries", label: "Inquiries", icon: ChatsCircleIcon },
+        { href: "/admin/inquiries", label: "Contacts", icon: ChatsCircleIcon },
         {
           href: "/admin/registration",
           label: "Registration settings",
@@ -213,7 +213,7 @@ function staffSections(role: StaffRole): NavSection[] {
           label: "Intern directory",
           icon: StudentIcon,
         },
-        { href: "/admin/alumni", label: "Alumni", icon: StudentIcon },
+        { href: "/admin/alumni", label: "Students", icon: StudentIcon },
         { href: "/admin/staff", label: "Staff & access", icon: UsersThreeIcon },
       ],
     },

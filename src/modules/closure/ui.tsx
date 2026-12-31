@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   admissionDocuments,
+  alumniProfiles,
   collegeDocuments,
   batches,
   closureDecision,
@@ -21,9 +22,11 @@ import {
   recommendations,
   scorecards,
   scoreCategories,
+  user,
   weeklyFeedback,
   type ScoreComponent,
 } from "@/db/schema";
+import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/back-link";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -48,7 +51,15 @@ import { localClock } from "@/modules/daily/attendance";
 import { PrivateUpload, TaskDownload } from "@/modules/daily/task-file";
 import { loadInternPage, Meta, Panel } from "@/modules/daily/ui";
 import { closureAction } from "./actions";
-import { defaultTitles, documentFields, previewDocument } from "./documents";
+import {
+  activeDocumentKinds,
+  allowedGrades,
+  defaultTitles,
+  documentFields,
+  isLegacySeedTemplate,
+  previewAlumniDocument,
+  previewDocument,
+} from "./documents";
 import {
   enrollmentRecord,
   latestRubric,
@@ -114,7 +125,7 @@ function Score({
     </div>
   );
 }
-function DocumentList({
+export function DocumentList({
   docs,
   admin = false,
 }: {
@@ -300,7 +311,13 @@ export async function InternClosure({
           revokedAt: issuedDocuments.revokedAt,
         })
         .from(issuedDocuments)
-        .where(eq(issuedDocuments.enrollmentId, choice.id))
+        .where(
+          and(
+            eq(issuedDocuments.enrollmentId, choice.id),
+            inArray(issuedDocuments.kind, [...activeDocumentKinds]),
+            isNull(issuedDocuments.revokedAt),
+          ),
+        )
         .orderBy(desc(issuedDocuments.createdAt)),
       db
         .select({
@@ -515,7 +532,7 @@ export async function ClosureIndex({
   const title = {
     performance: "Performance",
     completion: "Completion queue",
-    alumni: "Alumni and hiring",
+    alumni: "Students and hiring",
     documents: "Document issuance",
     certificates: "Certificates",
   }[area];
@@ -550,7 +567,31 @@ export async function ClosureIndex({
         .orderBy(asc(internProfiles.name), asc(enrollments.id))
         .limit(150)
     : [];
-  const [rubric, roster] = await Promise.all([rubricPromise, rosterPromise]);
+  const selfAlumniPromise =
+    role === "admin" && area === "alumni"
+      ? db
+          .select({
+            id: alumniProfiles.id,
+            name: alumniProfiles.name,
+            email: user.email,
+            phone: alumniProfiles.phone,
+            program: alumniProfiles.program,
+            batch: alumniProfiles.batch,
+            year: alumniProfiles.internshipYear,
+            college: alumniProfiles.college,
+            degree: alumniProfiles.degree,
+          })
+          .from(alumniProfiles)
+          .innerJoin(user, eq(user.id, alumniProfiles.userId))
+          .where(isNotNull(alumniProfiles.completedAt))
+          .orderBy(desc(alumniProfiles.completedAt), desc(alumniProfiles.id))
+          .limit(150)
+      : [];
+  const [rubric, roster, selfAlumni] = await Promise.all([
+    rubricPromise,
+    rosterPromise,
+    selfAlumniPromise,
+  ]);
   return (
     <>
       <PageHeader title={title} />
@@ -650,7 +691,7 @@ export async function ClosureIndex({
           description="Each template is versioned. Publishing a new version only affects documents issued afterwards."
         >
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {documentKind.enumValues.map((kind) => (
+            {activeDocumentKinds.map((kind) => (
               <Link
                 className="surface flex items-center justify-between gap-3 p-4 hover:border-primary"
                 key={kind}
@@ -678,21 +719,87 @@ export async function ClosureIndex({
           <>
             {!roster.length && <p>No matching enrollments.</p>}
             <div className="grid gap-2 sm:grid-cols-2">
-              {roster.map((row) => (
-                <Link
-                  key={row.id}
-                  className="surface grid gap-1 p-4 hover:border-primary"
-                  href={"/" + role + "/" + area + "/" + row.id}
-                >
-                  <span className="font-semibold text-primary">{row.name}</span>
-                  <span className="text-sm capitalize">
-                    {row.batch} · {pretty(row.state)}
-                  </span>
-                </Link>
-              ))}
+              {roster.map((row) =>
+                role === "admin" && area === "alumni" ? (
+                  <div
+                    key={row.id}
+                    className="surface flex flex-wrap items-center justify-between gap-3 p-4 hover:border-primary"
+                  >
+                    <Link
+                      className="grid min-w-0 gap-1"
+                      href={"/" + role + "/" + area + "/" + row.id}
+                    >
+                      <span className="font-semibold text-primary">
+                        {row.name}
+                      </span>
+                      <span className="text-sm capitalize">
+                        {row.batch} · {pretty(row.state)}
+                      </span>
+                    </Link>
+                    <Button asChild variant="outline">
+                      <Link href={"/admin/documents/" + row.id}>
+                        Issue document
+                      </Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <Link
+                    key={row.id}
+                    className="surface grid gap-1 p-4 hover:border-primary"
+                    href={"/" + role + "/" + area + "/" + row.id}
+                  >
+                    <span className="font-semibold text-primary">
+                      {row.name}
+                    </span>
+                    <span className="text-sm capitalize">
+                      {row.batch} · {pretty(row.state)}
+                    </span>
+                  </Link>
+                ),
+              )}
             </div>
           </>
         )}
+      {role === "admin" && area === "alumni" && (
+        <DataTable
+          title="Student Corner registrations"
+          filterKeys={["program", "year"]}
+          columns={[
+            { key: "name", label: "Name" },
+            { key: "email", label: "Email" },
+            { key: "phone", label: "Phone" },
+            { key: "program", label: "Program" },
+            { key: "batch", label: "Batch" },
+            { key: "year", label: "Year" },
+            { key: "college", label: "College" },
+            { key: "degree", label: "Degree" },
+          ]}
+          rows={selfAlumni.map((item) => ({
+            id: item.id,
+            cells: {
+              name: item.name,
+              email: item.email,
+              phone: item.phone,
+              program: item.program,
+              batch: item.batch,
+              year: item.year ? String(item.year) : "",
+              college: item.college,
+              degree: item.degree,
+            },
+          }))}
+          rowActions={Object.fromEntries(
+            selfAlumni.map((item) => [
+              item.id,
+              <Button key={item.id} asChild variant="outline">
+                <Link href={"/admin/alumni/student/" + item.id}>
+                  Issue document
+                </Link>
+              </Button>,
+            ]),
+          )}
+          empty="No Student Corner registrations yet."
+        />
+      )}
     </>
   );
 }
@@ -931,10 +1038,8 @@ export async function ClosureDetail({
   const now = localClock(new Date(), batch.timeZone).day;
   const path = "/" + role + "/" + area + "/" + enrollment.id;
   const nav = (
-    <nav className="flex flex-wrap gap-4" aria-label="Enrollment records">
-      <Link className={links} href={"/" + role + "/" + area}>
-        Back to list
-      </Link>
+    <nav className="tool-links" aria-label="Enrollment records">
+      <Link href={"/" + role + "/" + area}>Back to list</Link>
       {[
         "performance",
         "completion",
@@ -944,17 +1049,17 @@ export async function ClosureDetail({
         .map((item) => (
           <Link
             key={item}
-            className={links + " capitalize"}
+            className="capitalize"
             href={"/" + role + "/" + item + "/" + enrollment.id}
           >
-            {item}
+            {item === "alumni" ? "Students" : item}
           </Link>
         ))}
     </nav>
   );
   let content;
   if (area === "documents" || area === "certificates") {
-    const kind = documentKind.enumValues.find((kind) => kind === previewKind);
+    const kind = activeDocumentKinds.find((kind) => kind === previewKind);
     const docs = await db
       .select()
       .from(issuedDocuments)
@@ -963,7 +1068,7 @@ export async function ClosureDetail({
           eq(issuedDocuments.enrollmentId, enrollment.id),
           area === "certificates"
             ? eq(issuedDocuments.kind, "certificate")
-            : undefined,
+            : inArray(issuedDocuments.kind, [...activeDocumentKinds]),
         ),
       )
       .orderBy(desc(issuedDocuments.createdAt), desc(issuedDocuments.id));
@@ -998,13 +1103,18 @@ export async function ClosureDetail({
       : undefined;
     content = (
       <>
-        <nav className="flex flex-wrap gap-3" aria-label="Document types">
+        <nav className="chip-filter" aria-label="Document types">
           {(area === "certificates"
             ? (["certificate"] as const)
-            : documentKind.enumValues
-          ).map((kind) => (
-            <Link key={kind} className={links} href={path + "?preview=" + kind}>
-              Preview {defaultTitles[kind].toLowerCase()}
+            : activeDocumentKinds
+          ).map((value) => (
+            <Link
+              key={value}
+              className="chip"
+              aria-current={value === kind ? "true" : undefined}
+              href={path + "?preview=" + value}
+            >
+              {defaultTitles[value]}
             </Link>
           ))}
         </nav>
@@ -1041,6 +1151,64 @@ export async function ClosureDetail({
                     replaces: original?.id ?? "",
                   }}
                 />
+                {(preview.missing.length > 0 ||
+                  (kind === "certificate" && !preview.scorePublished)) && (
+                  <div className="grid gap-3 rounded-[var(--radius-control)] border border-border p-4 sm:grid-cols-2">
+                    <p className="text-sm font-semibold sm:col-span-2">
+                      Pending document details
+                    </p>
+                    {preview.missing.includes("studentCount") && (
+                      <Text
+                        name="studentCount"
+                        fieldId="issue-studentCount"
+                        label="Number of students"
+                        type="number"
+                        hint="Shown in the LoI: up to N students."
+                        required
+                      />
+                    )}
+                    {preview.missing.includes("college") && (
+                      <Text
+                        name="college"
+                        fieldId="issue-college"
+                        label="College / institution"
+                        required
+                      />
+                    )}
+                    {preview.missing.includes("degree") && (
+                      <Text
+                        name="degree"
+                        fieldId="issue-degree"
+                        label="Degree / department"
+                        required
+                      />
+                    )}
+                    {preview.missing.includes("phone") && (
+                      <Text
+                        name="phone"
+                        fieldId="issue-phone"
+                        label="Phone number"
+                        type="tel"
+                        required
+                      />
+                    )}
+                    {kind === "certificate" && !preview.scorePublished && (
+                      <Select
+                        name="grade"
+                        label="Grade (optional)"
+                        value=""
+                        options={[
+                          { value: "", label: "Omit grade" },
+                          ...allowedGrades.map((grade) => ({
+                            value: grade,
+                            label: grade,
+                          })),
+                        ]}
+                        hint="No published scorecard yet; leave blank to omit the grade phrase."
+                      />
+                    )}
+                  </div>
+                )}
                 <div>
                   <ConfirmDialog
                     trigger={original ? "Issue replacement" : "Issue PDF"}
@@ -1061,7 +1229,14 @@ export async function ClosureDetail({
               </AdmissionForm>
             </SectionCard>
           ))}
-        <DocumentList docs={docs} admin />
+        <DocumentList
+          docs={docs.filter(
+            (doc) =>
+              !doc.revokedAt ||
+              !docs.some((candidate) => candidate.replacedId === doc.id),
+          )}
+          admin
+        />
         {education.length > 0 && (
           <Panel>
             <h2 className="font-semibold">College documents</h2>
@@ -1346,16 +1521,276 @@ export async function ClosureDetail({
   );
 }
 
+export async function AlumniDocumentDesk({
+  alumniId,
+  previewKind,
+  documentId,
+}: {
+  alumniId: string;
+  previewKind?: string;
+  documentId?: string;
+}) {
+  const actor = await requireWorkspace("admin");
+  if (!id.safeParse(alumniId).success) notFound();
+  const db = getDb();
+  const [profile] = await db
+    .select({
+      id: alumniProfiles.id,
+      name: alumniProfiles.name,
+      email: user.email,
+      phone: alumniProfiles.phone,
+      program: alumniProfiles.program,
+      batch: alumniProfiles.batch,
+      year: alumniProfiles.internshipYear,
+      college: alumniProfiles.college,
+      degree: alumniProfiles.degree,
+      completedAt: alumniProfiles.completedAt,
+    })
+    .from(alumniProfiles)
+    .innerJoin(user, eq(user.id, alumniProfiles.userId))
+    .where(eq(alumniProfiles.id, alumniId))
+    .limit(1);
+  if (!profile?.completedAt) notFound();
+
+  const kind = activeDocumentKinds.find((value) => value === previewKind);
+  const docs = await db
+    .select()
+    .from(issuedDocuments)
+    .where(
+      and(
+        eq(issuedDocuments.alumniProfileId, profile.id),
+        inArray(issuedDocuments.kind, [...activeDocumentKinds]),
+      ),
+    )
+    .orderBy(desc(issuedDocuments.createdAt), desc(issuedDocuments.id));
+  const original = documentId
+    ? docs.find(
+        (doc) => doc.id === documentId && doc.kind === kind && doc.revokedAt,
+      )
+    : undefined;
+  const preview = kind
+    ? await previewAlumniDocument(db, actor.id, profile.id, kind).catch(
+        (error) => {
+          if (error instanceof AdmissionError) return { error: error.message };
+          throw error;
+        },
+      )
+    : undefined;
+  const basePath = "/admin/alumni/student/" + profile.id;
+
+  return (
+    <>
+      <BackLink href="/admin/alumni">Students</BackLink>
+      <PageHeader
+        title={profile.name}
+        description={[
+          profile.program,
+          profile.batch,
+          profile.year ? String(profile.year) : "",
+          profile.college,
+          profile.degree,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+      <nav className="chip-filter" aria-label="Document types">
+        {activeDocumentKinds.map((value) => (
+          <Link
+            key={value}
+            className="chip"
+            aria-current={value === kind ? "true" : undefined}
+            href={basePath + "?preview=" + value}
+          >
+            {defaultTitles[value]}
+          </Link>
+        ))}
+      </nav>
+      {preview &&
+        ("error" in preview ? (
+          <Panel>
+            <p>{preview.error}</p>
+          </Panel>
+        ) : (
+          <SectionCard
+            title={preview.title}
+            description={
+              "Preview · " +
+              preview.context.organization +
+              " · " +
+              preview.context.issuedOn
+            }
+          >
+            <p className="whitespace-pre-wrap rounded-[var(--radius-control)] bg-muted p-4 text-sm leading-6">
+              {preview.body}
+            </p>
+            <AdmissionForm
+              action={closureAction}
+              id="issue-alumni-document"
+              label={original ? "Issue replacement" : "Issue PDF"}
+              bare
+              hideSubmit
+            >
+              <Meta
+                intent="issue-alumni"
+                fields={{
+                  alumni: profile.id,
+                  kind: kind!,
+                  replaces: original?.id ?? "",
+                }}
+              />
+              {(preview.missing.length > 0 ||
+                kind === "certificate" ||
+                kind === "nda") && (
+                <div className="grid gap-3 rounded-[var(--radius-control)] border border-border p-4 sm:grid-cols-2">
+                  <p className="text-sm font-semibold sm:col-span-2">
+                    Document details
+                  </p>
+                  {preview.missing.includes("startsOn") && (
+                    <Text
+                      name="startsOn"
+                      fieldId="alumni-issue-startsOn"
+                      label="Start date"
+                      type="date"
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("endsOn") && (
+                    <Text
+                      name="endsOn"
+                      fieldId="alumni-issue-endsOn"
+                      label="End date"
+                      type="date"
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("durationWeeks") && (
+                    <Text
+                      name="durationWeeks"
+                      fieldId="alumni-issue-durationWeeks"
+                      label="Duration (weeks)"
+                      type="number"
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("studentCount") && (
+                    <Text
+                      name="studentCount"
+                      fieldId="alumni-issue-studentCount"
+                      label="Number of students"
+                      type="number"
+                      hint="Shown in the LoI: up to N students."
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("college") && (
+                    <Text
+                      name="college"
+                      fieldId="alumni-issue-college"
+                      label="College / institution"
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("degree") && (
+                    <Text
+                      name="degree"
+                      fieldId="alumni-issue-degree"
+                      label="Degree / department"
+                      required
+                    />
+                  )}
+                  {preview.missing.includes("phone") && (
+                    <Text
+                      name="phone"
+                      fieldId="alumni-issue-phone"
+                      label="Phone number"
+                      type="tel"
+                      required
+                    />
+                  )}
+                  {kind === "nda" && (
+                    <Text
+                      name="internCode"
+                      fieldId="alumni-issue-internCode"
+                      label="Intern / enrollment ID (optional)"
+                      value={preview.context.internCode}
+                    />
+                  )}
+                  {kind === "certificate" && (
+                    <Select
+                      name="grade"
+                      label="Grade (optional)"
+                      value=""
+                      options={[
+                        { value: "", label: "Omit grade" },
+                        ...allowedGrades.map((grade) => ({
+                          value: grade,
+                          label: grade,
+                        })),
+                      ]}
+                      hint="Leave blank to omit the grade phrase."
+                    />
+                  )}
+                </div>
+              )}
+              <div>
+                <ConfirmDialog
+                  trigger={original ? "Issue replacement" : "Issue PDF"}
+                  formId="issue-alumni-document"
+                  confirmLabel={original ? "Issue replacement" : "Issue PDF"}
+                  title={
+                    original ? "Issue a replacement?" : "Issue this document?"
+                  }
+                  description={
+                    <>
+                      This creates a numbered PDF for{" "}
+                      <strong>{profile.name}</strong> and makes it available on
+                      their Student Corner dashboard. Issued documents can be
+                      revoked but not edited.
+                    </>
+                  }
+                />
+              </div>
+            </AdmissionForm>
+          </SectionCard>
+        ))}
+      <DocumentList
+        docs={docs.filter(
+          (doc) =>
+            !doc.revokedAt ||
+            !docs.some((candidate) => candidate.replacedId === doc.id),
+        )}
+        admin
+      />
+      {docs
+        .filter(
+          (doc) =>
+            doc.revokedAt &&
+            !docs.some((candidate) => candidate.replacedId === doc.id),
+        )
+        .map((doc) => (
+          <Link
+            className={links}
+            key={doc.id}
+            href={basePath + "?preview=" + doc.kind + "&document=" + doc.id}
+          >
+            Replace {doc.number}
+          </Link>
+        ))}
+    </>
+  );
+}
+
 export async function DocumentTemplateEditor({ kind: raw }: { kind?: string }) {
   await requireWorkspace("admin");
   const kind =
-    documentKind.enumValues.find((kind) => kind === raw) ?? "certificate";
-  const [template] = await getDb()
+    activeDocumentKinds.find((kind) => kind === raw) ?? "certificate";
+  const [rawTemplate] = await getDb()
     .select()
     .from(documentTemplates)
     .where(eq(documentTemplates.kind, kind))
     .orderBy(desc(documentTemplates.version))
     .limit(1);
+  const template = isLegacySeedTemplate(rawTemplate) ? undefined : rawTemplate;
   return (
     <>
       <BackLink href="/admin/documents">Documents</BackLink>
@@ -1370,7 +1805,7 @@ export async function DocumentTemplateEditor({ kind: raw }: { kind?: string }) {
         }
       />
       <nav className="chip-filter" aria-label="Template type">
-        {documentKind.enumValues.map((value) => (
+        {activeDocumentKinds.map((value) => (
           <Link
             key={value}
             className="chip"

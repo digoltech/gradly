@@ -204,9 +204,7 @@ export const applicationRevisions = pgTable(
       .references(() => applications.id),
     number: integer().notNull(),
     batchId: uuid("batch_id").references(() => batches.id),
-    documentId: uuid("document_id")
-      .notNull()
-      .references(() => admissionDocuments.id),
+    documentId: uuid("document_id").references(() => admissionDocuments.id),
     snapshot: jsonb().$type<Record<string, string>>().notNull(),
     consentAt: time("consent_at").notNull(),
     createdAt: created(),
